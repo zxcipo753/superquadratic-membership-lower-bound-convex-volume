@@ -4,9 +4,11 @@ Standalone zero-dependency verification suite for:
   "Superquadratic Membership Query Lower Bounds for Convex Body Volume Estimation"
   by Qian Peng and Peiwei Wu.
 
-Uses only the Python 3 standard library (math, random). Checks all exact
-identities, adaptive-tree posterior formulas, ellipsoid moment formulas, and
-core analytic inequalities across Theorems 1, 2, and 3.
+Uses only the Python 3 standard library (math, random). Runs selected numerical
+checks of key algebraic/geometric identities, small-dimensional adaptive-tree
+instances, shifted-ellipsoid moment formulas, and core analytic inequalities
+from Theorems 1, 2, and 3 (numerical falsification checks only; no formal
+certification is supplied).
 
 Run with:
   python3 -I -B -W error verify.py
@@ -262,7 +264,7 @@ def check_elementary_and_algebraic(rng: random.Random) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Suite 2: Theorem 1 two-block polytope volume identity (Eq. (3))
+# Suite 2: Theorem 1 two-block polytope volume identity (Eq. (8))
 # ---------------------------------------------------------------------------
 
 def check_two_block_volume_identity(rng: random.Random) -> None:
@@ -431,7 +433,7 @@ def check_radial_ellipsoid_and_mixed_integral() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Suite 4: Theorem 1 adaptive 2-query decision tree (exact Gauss-Hermite)
+# Suite 4: Theorem 1 adaptive 2-query decision tree (72-pt Gauss-Hermite)
 # ---------------------------------------------------------------------------
 
 def _row_interval(queries: list[tuple[float, float, bool]]) -> tuple[float, float]:
@@ -483,9 +485,9 @@ def _trunc_norm_prob_mean(lo: float, hi: float, shifts: list[float]) -> tuple[li
 
 
 def check_adaptive_tree_exact(rng: random.Random) -> None:
-    print("\n=== [4/8] Theorem 1 (Lemmas 4.1-4.3): Adaptive 2-query decision tree (exact Gauss-Hermite + 2D MC) ===")
+    print("\n=== [4/8] Theorem 1 (Lemmas 4.1-4.3): Adaptive 2-query tree (72-pt Gauss-Hermite + 2D MC) ===")
 
-    # Part A: Exact 1D Gauss-Hermite quadrature (zero Monte Carlo noise)
+    # Part A: 1D 72-point Gauss-Hermite numerical quadrature (non-polynomial CDF products)
     n_rows = 3
     lam = 0.4
     q_queries = 2
@@ -626,7 +628,7 @@ def check_adaptive_tree_exact(rng: random.Random) -> None:
     assert e_delta_g + e_delta_h <= math.sqrt(2.0 * energy_cap) + 1e-11
     assert e_cg_ch >= 1.0 - (e_delta_g + e_delta_h) - 1e-11
 
-    print(f"  [1D exact quadrature, {active_leaves} active leaves] total prob = {total_prob:.14f}")
+    print(f"  [1D 72-pt Gauss-Hermite numerical quadrature, {active_leaves} active leaves] total prob = {total_prob:.14f}")
     print(f"    Max Gaussian regression err (Lemma 4.3): G={stein_max_err_g:.2e}, H={stein_max_err_h:.2e}")
     print(f"    Cross-term cancellation diff (Lemma 4.2) = {cross_diff:.2e}")
     print(
@@ -765,11 +767,11 @@ def check_adaptive_tree_exact(rng: random.Random) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Suite 5: Theorem 2 ellipsoid mean/covariance formulas & Eq (16) constants
+# Suite 5: Theorem 2 ellipsoid mean/covariance formulas & Eq. (28) constants
 # ---------------------------------------------------------------------------
 
 def check_theorem2_ellipsoid_moments() -> None:
-    print("\n=== [5/8] Theorem 2 (Lemma 5.1): Exact ellipsoid mean/covariance formulas & moment constants ===")
+    print("\n=== [5/8] Theorem 2 (Lemma 5.1): Shifted-ellipsoid moment formulas & Eq. (28) constants ===")
     # By rotational symmetry around v = xi/r, evaluate I_0, I_1 (along v), and I_2 (parallel and
     # orthogonal to v) via 120-pt Gauss-Legendre in theta on [0, pi], verifying
     # m_z = (n/(n+1)) I_1/I_0 = -xi/(z^2 - r^2) and
@@ -827,7 +829,7 @@ def check_theorem2_ellipsoid_moments() -> None:
     assert max_cov_par_err < 1e-12
     assert max_cov_perp_err < 1e-12
 
-    # Check Theorem 2 Eq (16) numerical constants for Tasks 1 and 2
+    # Check Theorem 2 Eq. (28) numerical constants for Tasks 1 and 2
     assert 4.4 * (202.0 / 180.0) < 5.1
     assert 1.2 + 1.1**2 < 3.0
     assert 5.1**2 < 27.0
@@ -835,15 +837,15 @@ def check_theorem2_ellipsoid_moments() -> None:
     assert (3.5**2 / 4.0 - 1.3) / 27.0 > 0.2**2
 
     print(
-        f"  Exact quadrature across n=2,3,5,10,50: max mean err={max_mean_err:.2e}, "
+        f"  120-pt Gauss-Legendre quadrature across n=2,3,5,10,50: max mean err={max_mean_err:.2e}, "
         f"max cov_par err={max_cov_par_err:.2e}, max cov_perp err={max_cov_perp_err:.2e}."
     )
-    print("  All Lemma 5.1 mixture & Task 1/2 correlation bounds verified.")
+    print("  Selected Lemma 5.1 moment formulas & Task 1/2 correlation constant checks passed.")
     print("  PASS")
 
 
 # ---------------------------------------------------------------------------
-# Suite 6: Theorem 3 Rademacher sign bound Eq (18) & 6th-moment drift Eq (22)
+# Suite 6: Theorem 3 Rademacher sign bound Eq. (29) & 6th-moment drift Eq. (37)
 # ---------------------------------------------------------------------------
 
 def check_theorem3_sign_and_drift(rng: random.Random) -> None:
@@ -878,7 +880,7 @@ def check_theorem3_sign_and_drift(rng: random.Random) -> None:
         assert cur <= prev + 1e-12
         prev = cur
 
-    # Rademacher sign estimate Eq (18) with orthogonal vectors (sum a_j b_j = 0)
+    # Rademacher sign estimate Eq. (29) on 41 sampled thresholds with orthogonal vectors (sum a_j b_j = 0)
     dim_s = 200
     ell_s = math.log(dim_s)
     a_vec = [rng.uniform(-1.0, 1.0) for _ in range(dim_s)]
@@ -910,11 +912,11 @@ def check_theorem3_sign_and_drift(rng: random.Random) -> None:
     sup_val = max(abs(a_sum / n_trials_s) for a_sum in accum)
     assert sup_val < 0.08
     print(
-        f"  Lemma 6.1 sign estimate (n={dim_s}, a.b=0): sup_z |E[S 1_{{R<=z}}]| = {sup_val:.5f} "
+        f"  Lemma 6.1 sign test (n={dim_s}, a.b=0, 41 thresholds): max_z |E[S 1_{{R<=z}}]| = {sup_val:.5f} "
         f"<< l^2/sqrt(n) = {ell_s**2/math.sqrt(dim_s):.4f}"
     )
 
-    # Full-chord 6th-moment drift Eq (22) on [-1, 1]^n
+    # Full-chord 6th-moment drift Eq. (37) on [-1, 1]^n (21 sampled positions per chord)
     for dim, n_chords in ((200, 60), (600, 30)):
         min_quad = math.inf
         for _ in range(n_chords):
@@ -956,20 +958,80 @@ def check_theorem3_sign_and_drift(rng: random.Random) -> None:
 
         assert min_quad > 0.5, f"dim={dim}, min_quad={min_quad}"
         print(
-            f"  Lemma 6.4 6th-moment drift (n={dim}, {n_chords} full chords): "
+            f"  Lemma 6.4 6th-moment drift (n={dim}, {n_chords} chords x 21 sampled pts): "
             f"min quad coeff = {min_quad:.4f} > 3/16 = 0.1875"
         )
     print("  PASS")
 
 
 # ---------------------------------------------------------------------------
-# Suite 7: Theorem 3 reverse-KL two-marginal chain rule identity Eq (24)
+# Suite 7: Theorem 3 reverse-KL two-marginal chain rule identity Eq. (40)
 # ---------------------------------------------------------------------------
 
+def _xlogx(p: float, q: float) -> float:
+    if p <= 0.0:
+        return 0.0
+    return p * math.log(p / q)
+
+
 def check_theorem3_kl_chain_rule(rng: random.Random) -> None:
-    print("\n=== [7/8] Theorem 3 (Lemma 6.6(1)): Reverse-KL two-marginal chain rule identity ===")
+    print("\n=== [7/8] Theorem 3 (Lemma 6.6(1)): Two-marginal KL identity Eq. (40) & convexity finiteness ===")
     max_err = 0.0
+    max_chain_err = 0.0
     trials = 0
+    sparse_trials = 0
+
+    def verify_instance(nu: list[float], mu: list[list[float]]) -> None:
+        nonlocal max_err, max_chain_err
+        m_size = len(nu)
+        mu1 = [sum(row) for row in mu]
+        mu2 = [sum(mu[i][j] for i in range(m_size)) for j in range(m_size)]
+
+        # Conditional KL costs A = E_X[D(mu(.|X)||nu)], B = E_Y[D(mu(.|Y)||nu)]
+        kl_y_given_x = sum(
+            _xlogx(mu[i][j], mu1[i] * nu[j])
+            for i in range(m_size)
+            if mu1[i] > 0.0
+            for j in range(m_size)
+        )
+        kl_x_given_y = sum(
+            _xlogx(mu[i][j], mu2[j] * nu[i])
+            for i in range(m_size)
+            for j in range(m_size)
+            if mu2[j] > 0.0
+        )
+        kl_mu1 = sum(_xlogx(mu1[i], nu[i]) for i in range(m_size))
+        kl_mu2 = sum(_xlogx(mu2[j], nu[j]) for j in range(m_size))
+        kl_prod = sum(
+            _xlogx(mu[i][j], nu[i] * nu[j])
+            for i in range(m_size)
+            for j in range(m_size)
+        )
+        mi = sum(
+            _xlogx(mu[i][j], mu1[i] * mu2[j])
+            for i in range(m_size)
+            for j in range(m_size)
+            if mu[i][j] > 0.0
+        )
+
+        # Repaired Lemma 6.6(1) proof chain on standard Borel (finite) spaces:
+        # 1) Convexity: D(mu1||nu) <= B and D(mu2||nu) <= A
+        assert kl_mu1 <= kl_x_given_y + 1e-12
+        assert kl_mu2 <= kl_y_given_x + 1e-12
+        # 2) Chain rule: D(mu||nu x nu) = D(mu1||nu) + A = D(mu2||nu) + B
+        max_chain_err = max(
+            max_chain_err,
+            abs(kl_prod - (kl_mu1 + kl_y_given_x)),
+            abs(kl_prod - (kl_mu2 + kl_x_given_y)),
+        )
+        # 3) Finiteness sandwich: max(A, B) <= D(mu||nu x nu) <= A + B
+        assert kl_prod >= max(kl_y_given_x, kl_x_given_y) - 1e-12
+        assert kl_prod <= kl_y_given_x + kl_x_given_y + 1e-12
+        # 4) Exact two-marginal identity Eq. (40)
+        err = abs((kl_y_given_x + kl_x_given_y) - (kl_prod + mi))
+        max_err = max(max_err, err)
+        assert mi >= -1e-12
+
     for m_size in (3, 5, 10):
         for _ in range(200):
             nu_raw = [rng.expovariate(1.0) for _ in range(m_size)]
@@ -979,47 +1041,81 @@ def check_theorem3_kl_chain_rule(rng: random.Random) -> None:
             mu_raw = [[rng.expovariate(1.0) for _ in range(m_size)] for _ in range(m_size)]
             s_mu = sum(sum(row) for row in mu_raw)
             mu = [[v / s_mu for v in row] for row in mu_raw]
-            mu1 = [sum(row) for row in mu]
-            mu2 = [sum(mu[i][j] for i in range(m_size)) for j in range(m_size)]
-
-            kl_y_given_x = sum(
-                mu[i][j] * math.log((mu[i][j] / mu1[i]) / nu[j])
-                for i in range(m_size)
-                for j in range(m_size)
-            )
-            kl_x_given_y = sum(
-                mu[i][j] * math.log((mu[i][j] / mu2[j]) / nu[i])
-                for i in range(m_size)
-                for j in range(m_size)
-            )
-            kl_prod = sum(
-                mu[i][j] * math.log(mu[i][j] / (nu[i] * nu[j]))
-                for i in range(m_size)
-                for j in range(m_size)
-            )
-            mi = sum(
-                mu[i][j] * math.log(mu[i][j] / (mu1[i] * mu2[j]))
-                for i in range(m_size)
-                for j in range(m_size)
-            )
-            err = abs((kl_y_given_x + kl_x_given_y) - (kl_prod + mi))
-            max_err = max(max_err, err)
-            assert mi >= -1e-12
+            verify_instance(nu, mu)
             trials += 1
 
-    assert max_err < 1e-12
-    print(f"  Verified Lemma 6.6(1) across {trials} random distributions; max identity err = {max_err:.2e}.")
+        # Regression checks: sparse / zero-cell / diagonal couplings with mu << nu x nu
+        for mode in range(50):
+            nu_raw = [rng.expovariate(1.0) for _ in range(m_size)]
+            s_nu = sum(nu_raw)
+            nu = [v / s_nu for v in nu_raw]
+            if mode % 3 == 0:
+                # Diagonal coupling X = Y on finite standard Borel space (finite KL, unlike non-Borel counterexample)
+                diag = [rng.expovariate(1.0) for _ in range(m_size)]
+                s_d = sum(diag)
+                mu = [[diag[i] / s_d if i == j else 0.0 for j in range(m_size)] for i in range(m_size)]
+            else:
+                # Sparse support with zero rows/cells
+                mu_raw = [
+                    [rng.expovariate(1.0) if rng.random() < 0.4 else 0.0 for _ in range(m_size)]
+                    for _ in range(m_size)
+                ]
+                if sum(sum(row) for row in mu_raw) == 0.0:
+                    mu_raw[0][0] = 1.0
+                s_mu = sum(sum(row) for row in mu_raw)
+                mu = [[v / s_mu for v in row] for row in mu_raw]
+            verify_instance(nu, mu)
+            sparse_trials += 1
+
+    assert max_err < 1e-12 and max_chain_err < 1e-12
+    print(
+        f"  Checked Eq. (40) + convexity/chain-rule finiteness across {trials} dense + {sparse_trials} "
+        f"sparse/diagonal trials; max identity err = {max_err:.2e}, max chain err = {max_chain_err:.2e}."
+    )
     print("  PASS")
 
 
 # ---------------------------------------------------------------------------
-# Suite 8: Theorem 3 antisymmetric Hellinger-KL inequality Eq (25)
+# Suite 8: Theorem 3 antisymmetric Hellinger-KL inequality Eq. (41)
 # ---------------------------------------------------------------------------
 
 def check_theorem3_antisymmetric_hellinger_kl(rng: random.Random) -> None:
-    print("\n=== [8/8] Theorem 3 (Lemma 6.6(2)): Antisymmetric Hellinger-KL inequality ===")
+    print("\n=== [8/8] Theorem 3 (Lemma 6.6(2)): Bounded antisymmetric Hellinger-KL inequality Eq. (41) ===")
+
+    # Elementary inequality 2(u - sqrt(u)) <= u log u for all u >= 0 (including u = 0)
+    for k_u in range(0, 2001):
+        u_val = k_u / 100.0
+        rhs_u = 0.0 if u_val == 0.0 else u_val * math.log(u_val)
+        assert 2.0 * (u_val - math.sqrt(u_val)) <= rhs_u + 1e-12
+
     max_ratio = 0.0
     tested = 0
+    zero_cell_tested = 0
+
+    def check_kl_ineq(rho: list[list[float]], mu: list[list[float]], g_anti: list[list[float]]) -> None:
+        nonlocal max_ratio, tested
+        m_size = len(rho)
+        lhs = sum(g_anti[i][j] * mu[i][j] for i in range(m_size) for j in range(m_size))
+        if lhs <= 0.0:
+            tested += 1
+            return
+        g_pos2 = sum(
+            (max(g_anti[i][j], 0.0) ** 2) * mu[i][j]
+            for i in range(m_size)
+            for j in range(m_size)
+        )
+        kl = sum(
+            _xlogx(mu[i][j], rho[i][j])
+            for i in range(m_size)
+            for j in range(m_size)
+        )
+        assert math.isfinite(kl)
+        rhs = 4.0 * math.sqrt(g_pos2 * kl)
+        ratio = lhs / rhs if rhs > 0.0 else 0.0
+        max_ratio = max(max_ratio, ratio)
+        assert lhs <= rhs + 1e-12, f"Violation: {lhs} > {rhs}"
+        tested += 1
+
     for m_size in (3, 6, 12):
         for _ in range(500):
             r = [[rng.expovariate(1.0) for _ in range(m_size)] for _ in range(m_size)]
@@ -1033,28 +1129,92 @@ def check_theorem3_antisymmetric_hellinger_kl(rng: random.Random) -> None:
 
             g_raw = [[rng.gauss(0.0, 1.0) for _ in range(m_size)] for _ in range(m_size)]
             g_anti = [[g_raw[i][j] - g_raw[j][i] for j in range(m_size)] for i in range(m_size)]
+            check_kl_ineq(rho, mu, g_anti)
 
-            lhs = sum(g_anti[i][j] * mu[i][j] for i in range(m_size) for j in range(m_size))
-            if lhs <= 0.0:
-                tested += 1
-                continue
-            g_pos2 = sum(
-                (max(g_anti[i][j], 0.0) ** 2) * mu[i][j]
-                for i in range(m_size)
-                for j in range(m_size)
-            )
-            kl = sum(
-                mu[i][j] * math.log(mu[i][j] / rho[i][j])
-                for i in range(m_size)
-                for j in range(m_size)
-            )
+        # Regression checks with zero-density cells (f = 0 on subset of support, finite KL)
+        for _ in range(50):
+            r = [[rng.expovariate(1.0) for _ in range(m_size)] for _ in range(m_size)]
+            rho = [[0.5 * (r[i][j] + r[j][i]) for j in range(m_size)] for i in range(m_size)]
+            s_rho = sum(sum(row) for row in rho)
+            rho = [[v / s_rho for v in row] for row in rho]
+
+            mu_raw = [
+                [rng.expovariate(1.0) if rng.random() < 0.5 else 0.0 for _ in range(m_size)]
+                for _ in range(m_size)
+            ]
+            if sum(sum(row) for row in mu_raw) == 0.0:
+                mu_raw[0][1 % m_size] = 1.0
+            s_mu = sum(sum(row) for row in mu_raw)
+            mu = [[v / s_mu for v in row] for row in mu_raw]
+
+            g_raw = [[rng.gauss(0.0, 1.0) for _ in range(m_size)] for _ in range(m_size)]
+            g_anti = [[g_raw[i][j] - g_raw[j][i] for j in range(m_size)] for i in range(m_size)]
+            check_kl_ineq(rho, mu, g_anti)
+            zero_cell_tested += 1
+
+    # Cube heat-bath chord regression checks: compact chord L_i in [-1, 1]^n (standard Borel),
+    # bounded antisymmetric g(x,y) = E(x) - E(y) (|g| <= n), swap-invariant rho = nu_i x nu_i, finite KL
+    gl_x, gl_w = gauss_legendre(24)
+    n_cube = 20
+    chord_trials = 0
+    max_chord_ratio = 0.0
+    for _ in range(40):
+        x = [rng.uniform(-0.95, 0.95) for _ in range(n_cube)]
+        u = [rng.gauss(0.0, 1.0) for _ in range(n_cube)]
+        nu_norm = math.sqrt(sum(ui * ui for ui in u))
+        u = [ui / nu_norm for ui in u]
+        a_plus = math.inf
+        a_minus = math.inf
+        for xi, ui in zip(x, u):
+            if ui > 0.0:
+                a_plus = min(a_plus, (1.0 - xi) / ui)
+                a_minus = min(a_minus, (1.0 + xi) / ui)
+            elif ui < 0.0:
+                a_plus = min(a_plus, (-1.0 - xi) / ui)
+                a_minus = min(a_minus, (1.0 - xi) / (-ui))
+        half = 0.5 * (a_plus + a_minus)
+        mid = 0.5 * (a_plus - a_minus)
+        ts = [mid + half * gx for gx in gl_x]
+        energies = [sum((xi + tv * ui) ** 2 for xi, ui in zip(x, u)) for tv in ts]
+        beta = rng.uniform(0.0, 8.0)
+        lws = [-0.5 * beta * ev for ev in energies]
+        m_lw = max(lws)
+        nu_raw = [gw * math.exp(lw - m_lw) for gw, lw in zip(gl_w, lws)]
+        s_nu = sum(nu_raw)
+        nu_c = [v / s_nu for v in nu_raw]
+        m_c = len(nu_c)
+        rho_c = [[nu_c[i] * nu_c[j] for j in range(m_c)] for i in range(m_c)]
+
+        # Energy-drop biased joint chord law mu << nu_c x nu_c (including truncated support on drops)
+        tilt = rng.uniform(0.2, 1.5)
+        g_c = [[energies[i] - energies[j] for j in range(m_c)] for i in range(m_c)]
+        for i in range(m_c):
+            for j in range(m_c):
+                assert abs(g_c[i][j]) <= n_cube + 1e-12
+                assert abs(g_c[i][j] + g_c[j][i]) < 1e-12
+        mu_raw = [
+            [
+                rho_c[i][j] * math.exp(tilt * max(g_c[i][j], -2.0)) if (i + j) % 5 != 0 else 0.0
+                for j in range(m_c)
+            ]
+            for i in range(m_c)
+        ]
+        s_mu = sum(sum(row) for row in mu_raw)
+        mu_c = [[v / s_mu for v in row] for row in mu_raw]
+
+        lhs = sum(g_c[i][j] * mu_c[i][j] for i in range(m_c) for j in range(m_c))
+        if lhs > 0.0:
+            g_pos2 = sum((max(g_c[i][j], 0.0) ** 2) * mu_c[i][j] for i in range(m_c) for j in range(m_c))
+            kl = sum(_xlogx(mu_c[i][j], rho_c[i][j]) for i in range(m_c) for j in range(m_c))
             rhs = 4.0 * math.sqrt(g_pos2 * kl)
-            ratio = lhs / rhs
-            max_ratio = max(max_ratio, ratio)
-            assert lhs <= rhs + 1e-12, f"Violation: {lhs} > {rhs}"
-            tested += 1
+            assert lhs <= rhs + 1e-12
+            max_chord_ratio = max(max_chord_ratio, lhs / rhs)
+        chord_trials += 1
 
-    print(f"  Verified Lemma 6.6(2) across {tested} random trials (m=3,6,12); max lhs/rhs = {max_ratio:.6f} <= 1.0.")
+    print(
+        f"  Checked Eq. (41) across {tested} discrete trials ({zero_cell_tested} with f=0 cells) "
+        f"and {chord_trials} cube heat-bath chords; max lhs/rhs = {max(max_ratio, max_chord_ratio):.6f} <= 1.0."
+    )
     print("  PASS")
 
 
@@ -1068,7 +1228,7 @@ def main() -> None:
     check_theorem3_sign_and_drift(rng)
     check_theorem3_kl_chain_rule(rng)
     check_theorem3_antisymmetric_hellinger_kl(rng)
-    print("\nALL VERIFICATION CHECKS PASSED (8/8 suites).")
+    print("\nALL SELECTED NUMERICAL CHECKS PASSED (8/8 suites).")
 
 
 if __name__ == "__main__":

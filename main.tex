@@ -46,22 +46,22 @@
 \maketitle
 
 \begin{abstract}
-We prove the first superquadratic randomized membership-query lower bound for estimating the volume of a high-dimensional convex body. Fix any $L>0$. For all sufficiently large dimensions $D$ and every accuracy parameter $D^{-L}\le\varepsilon\le 1/2$, any randomized algorithm that estimates the volume of a convex body in $\R^D$ to relative error $\varepsilon$ with probability at least $2/3$ requires
+We prove the first superquadratic randomized adaptive membership-query lower bound for estimating the volume of a high-dimensional convex body at constant relative error, together with a uniform dimension--accuracy tradeoff. Fix any $L>0$. For all sufficiently large dimensions $D$ and every accuracy parameter $D^{-L}\le\varepsilon\le 1/2$, any randomized algorithm that estimates the volume of a convex body in $\R^D$ to relative error $\varepsilon$ with probability at least $2/3$ requires
 \[
  \Omega\!\left(\frac{D^{5/2}}{\varepsilon\log^2(D/\varepsilon)}\right)
 \]
 membership queries in worst-case expectation, with an absolute implicit constant independent of $L$. The hard instances are polytopes with polynomially many facets sandwiched between the supplied concentric balls $(4\sqrt{D-1})^{-1}B_2^D$ and $2B_2^D$; after rescaling the inner ball to the unit Euclidean ball, the outer radius is $O(\sqrt{D})$ and the instances are already well-rounded ($\E\norm{X}^2 = O(D)$). For fixed $\varepsilon$, this rules out $\widetilde{O}(D^2)$ general volume estimation and matches the quantum query upper bound $\widetilde{O}(D^{5/2})$ of Zhang; at $\varepsilon \asymp D^{-1/2}$, the lower bound reaches $\widetilde{\Omega}(D^3)$.
 
-Our construction lifts two independent shifted Gaussian polar blocks into one extra coordinate so that the volume depends monotonically on the squared Euclidean norm of the sum of the two hidden shifts, while membership queries remain separable across the two blocks. On the information-theoretic side, we avoid functional inequalities by establishing an elementary algebraic Gaussian regression identity relating the posterior covariance deficit to the conditional mean energy of a first-violating-row transcript, coupled with a positive semidefinite eigenvalue-clipping inequality and a four-corner posterior cancellation that converts any scalar squared-norm estimator into an unresolved bilinear inner product.
+Our construction lifts two independent shifted Gaussian polar blocks into one extra coordinate so that the clipped conditional expected volume is a strictly increasing function of the squared Euclidean norm of the sum of the two hidden shifts---and the realized volume concentrates around this monotone profile with probability $1-o(1)$---while membership queries remain separable across the two blocks. On the information-theoretic side, we avoid functional inequalities by establishing an elementary algebraic Gaussian regression identity relating the posterior covariance deficit to the conditional mean energy of a first-violating-row transcript, coupled with a positive semidefinite eigenvalue-clipping inequality and a four-corner posterior cancellation that converts any scalar squared-norm estimator into an unresolved bilinear inner product.
 
-We present two companion results in the same self-contained framework. First, we give a streamlined proof of the $\Omega(n^3/\log^2 n)$ membership-query lower bound of Liu, Peng, Stepin, and Tang for isotropic rounding with centering, and extend it to multiplicative approximation of the uncentered second-moment matrix about the origin. Second, we prove an unconditional cubic path-overlap obstruction for single-trajectory Gaussian annealed importance sampling using exact heat-bath hit-and-run on the cube $[-1,1]^n$: for arbitrary deterministic, not necessarily monotone schedules, achieving constant overlap (or constant probability of a half-expectation importance weight) requires $\Omega(n^3/\log^8 n)$ steps, and for $T\le n^{3-\delta}$ the overlap decays faster than any inverse polynomial, defeating even polynomially many coupled trajectories. All exact identities and core analytic inequalities are additionally checked by an accompanying standalone verification script.
+We present two companion results in the same self-contained framework. First, we give a streamlined proof of the $\Omega(n^3/\log^2 n)$ membership-query lower bound of Liu, Peng, Stepin, and Tang for isotropic rounding with centering, and extend it to multiplicative approximation of the uncentered second-moment matrix about the origin. Second, we prove an unconditional cubic path-overlap obstruction for single-trajectory Gaussian annealed importance sampling using exact heat-bath hit-and-run on the cube $[-1,1]^n$: for arbitrary deterministic, not necessarily monotone schedules, achieving constant overlap (or constant probability of a half-expectation importance weight) requires $\Omega(n^3/\log^8 n)$ steps, and for $T\le n^{3-\delta}$ the overlap decays faster than any inverse polynomial, defeating even polynomially many coupled trajectories. Selected identities, finite-dimensional instances, and core analytic inequalities are additionally tested by an accompanying standalone numerical verification script.
 \end{abstract}
 
 \section{Introduction and main results}\label{sec:intro}
 
 Estimating the volume of a convex body $K\subset\R^D$ given only a membership oracle and concentric inner and outer Euclidean balls $r B_2^D \subseteq K \subseteq R B_2^D$ is one of the foundational problems of algorithmic convex geometry and theoretical computer science. Deterministic algorithms face an exponential barrier~\cite{Elekes86,BF87}: no deterministic algorithm using subexponentially many membership queries can approximate $\vol(K)$ even within a subexponential factor. In a landmark breakthrough, Dyer, Frieze, and Kannan~\cite{DFK91} showed that randomness overcomes this barrier, introducing a polynomial-time randomized approximation scheme based on rapidly mixing Markov chains. Subsequent advances lowered the randomized query complexity through simulated annealing and hit-and-run~\cite{LV06sim,LV06corner}, Gaussian cooling~\cite{CV18}, and reductions of isotropic rounding and volume estimation to the Kannan--Lov\'asz--Simonovits (KLS) conjecture~\cite{JLLV21}. Combined with Klartag's logarithmic bound for the KLS constant~\cite{Klartag23} and recent near-optimal isotropic rounding algorithms~\cite{LPST26}, the state-of-the-art classical query complexity stands at $\widetilde{O}(D^3/\varepsilon^2)$ for general convex bodies. On the quantum side, Zhang~\cite{Zhang26} recently established a quantum membership-query upper bound of $\widetilde{O}(D^{5/2} + D^{3/2}/\varepsilon)$ alongside an $\Omega(D)$ quantum lower bound.
 
-Progress on \emph{classical randomized lower bounds} has lagged far behind algorithmic upper bounds. For nearly two decades, the best known randomized membership-query lower bound for volume estimation remained the nearly quadratic $\Omega(D^2/\log D)$ bound of Rademacher and Vempala~\cite{RV08} (see also Vempala~\cite{Vempala26}, who proved a nearly quadratic lower bound for linear optimization, uniform sampling, and volume estimation). Recently, Liu, Peng, Stepin, and Tang~\cite{LPST26} proved a sharp $\Omega(D^3/\log^2 D)$ membership-query lower bound for \emph{isotropic rounding} (with a centering guarantee), matching their $\widetilde{O}(D^3)$ rounding algorithm up to polylogarithmic factors. However, as emphasized in~\cite{LPST26}, their hard distribution shifts a random Gaussian polar polytope along a single hidden direction; at a fixed shift magnitude, the orientation of a single hidden vector leaves the average volume invariant, so their argument did not improve the randomized lower bound for scalar volume estimation beyond $\widetilde{\Omega}(D^2)$.
+Progress on \emph{classical randomized lower bounds} has lagged far behind algorithmic upper bounds. For nearly two decades, the best known adaptive randomized membership-query lower bound for constant-error volume estimation remained the nearly quadratic $\Omega(D^2/\log D)$ bound of Rademacher and Vempala~\cite{RV08} (see also Vempala~\cite{Vempala26}, who proved a nearly quadratic lower bound for linear optimization, uniform sampling, and volume estimation). For nonadaptive queries, \cite{RV08} established an exponential lower bound; in the fixed-dimension high-precision regime $\varepsilon\to 0$, Cornelissen, Apers, and Gribling~\cite{CAG25} proved an $\Omega(\varepsilon^{-3/2})$ lower bound in dimension~$13$, which embeds into $\R^D$ via $K\times B_2^{D-13}$ to yield superquadratic complexity only at polynomially tiny error (such as $\varepsilon \ll D^{-4/3}$), without improving constant-error complexity or establishing a uniform $D$--$\varepsilon$ tradeoff. Recently, Liu, Peng, Stepin, and Tang~\cite{LPST26} proved a sharp $\Omega(D^3/\log^2 D)$ membership-query lower bound for \emph{isotropic rounding} (with a centering guarantee), matching their $\widetilde{O}(D^3)$ rounding algorithm up to polylogarithmic factors. However, as emphasized in~\cite{LPST26}, their hard distribution shifts a random Gaussian polar polytope along a single hidden direction; at a fixed shift magnitude, rotational invariance makes the volume distribution (and the clipped conditional expected volume around which it concentrates) independent of the orientation of that single hidden vector, so their argument did not improve the randomized lower bound for scalar volume estimation beyond $\widetilde{\Omega}(D^2)$.
 
 \subsection{Oracle model and conventions}
 
@@ -69,7 +69,7 @@ Throughout the paper, logarithms are natural ($\log = \ln$) and $\norm{\cdot}$ d
 
 \subsection{Main results}
 
-Our main theorem breaks the twenty-year quadratic barrier for randomized convex-body volume estimation.
+Our main theorem breaks the twenty-year quadratic barrier for adaptive randomized convex-body volume estimation at constant relative error and establishes a uniform dimension--accuracy tradeoff.
 
 \begin{theorem}[Superquadratic volume lower bound]\label{thm:volume}
 Fix any constant $L>0$. There exist an absolute constant $c_0>0$ (independent of $L$) and a threshold $D_0(L)\ge 2$ such that for all dimensions $D\ge D_0(L)$ and every relative error parameter $D^{-L}\le \varepsilon \le 1/2$, any randomized algorithm that estimates $\vol_D(K)$ to relative error $\varepsilon$ with success probability at least $2/3$ requires worst-case expected membership-query complexity at least
@@ -87,7 +87,7 @@ Three features of Theorem~\ref{thm:volume} merit emphasis.
 \begin{enumerate}
  \item \emph{Well-rounded hard instances.} Rescaling $K$ by $4\sqrt{D-1}$ places the supplied inner ball at $B_2^D$ and the outer ball at $8\sqrt{D-1}\,B_2^D$, so the sandwiching ratio is $R/r = 8\sqrt{D-1} = O(\sqrt{D})$. In particular, a uniform random point $X\sim\mathrm{Unif}(\widetilde{K})$ in the rescaled polytope $\widetilde{K} = 4\sqrt{D-1}\,K$ automatically satisfies $\E\norm{X}^2 \le 64(D-1) = O(D)$. Thus the hard instances of Theorem~\ref{thm:volume} are already \emph{well-rounded} in the standard sense of Lov\'asz--Vempala~\cite{LV06sim} and Cousins--Vempala~\cite{CV18}, ruling out the possibility that superquadratic complexity stems merely from poor initial rounding.
  \item \emph{Uniformity of the constant.} The implicit constant $c_0>0$ in~\eqref{eq:thm1-bound} is universal and completely independent of $L$. Only the dimension threshold $D_0(L)$ and the polynomial facet-count degree $100(L+1)$ depend on $L$.
- \item \emph{Regime comparison.} At fixed relative error $\varepsilon = \Theta(1)$, Theorem~\ref{thm:volume} yields $\Omega(D^{5/2}/\log^2 D)$ queries, refuting $\widetilde{O}(D^2)$ general volume estimation (and refuting $\widetilde{O}(D^2/\varepsilon^2)$ throughout the regime $\varepsilon \gg D^{-1/2}$). At constant error it matches, up to polylogarithmic factors, Zhang's quantum upper bound $\widetilde{O}(D^{5/2})$~\cite{Zhang26}. In the shrinking-error regime $\varepsilon \asymp D^{-1/2}$, the lower bound~\eqref{eq:thm1-bound} reaches $\widetilde{\Omega}(D^3)$. For fixed relative error, it leaves a gap up to the nearly cubic classical upper bound.
+ \item \emph{Regime comparison.} At fixed relative error $\varepsilon = \Theta(1)$, Theorem~\ref{thm:volume} yields $\Omega(D^{5/2}/\log^2 D)$ queries, refuting $\widetilde{O}(D^2)$ general volume estimation (and refuting $\widetilde{O}(D^2/\varepsilon^2)$ whenever $\sqrt{D}\,\varepsilon$ grows superpolylogarithmically in $D$, in particular for $\varepsilon \ge D^{-1/2+\eta}$ with any fixed $\eta>0$). At constant error it matches, up to polylogarithmic factors, Zhang's quantum upper bound $\widetilde{O}(D^{5/2})$~\cite{Zhang26}. In the shrinking-error regime $\varepsilon \asymp D^{-1/2}$, the lower bound~\eqref{eq:thm1-bound} reaches $\widetilde{\Omega}(D^3)$. For fixed relative error, it leaves a gap up to the nearly cubic classical upper bound.
 \end{enumerate}
 \end{remark}
 
@@ -115,9 +115,9 @@ $(4\sqrt{n})^{-1}B_2^n \subseteq K \subseteq (2/\sqrt{180\log n})\,B_2^n$
 (in particular $R/r = O(\sqrt{n/\log n})$).
 \end{theorem}
 
-Task~1 recovers the lower-bound order of~\cite[Theorem~5.1]{LPST26} via a short elementary argument, while Task~2 shows that estimating the second moment matrix about the given origin carries the same cubic barrier. Notice that by itself this construction does not yield a cubic lower bound for estimating the centered covariance $\Sigma_K = S_K - \mu_K\mu_K^\top$ alone.
+Task~1 recovers the lower-bound order of~\cite[Theorem~5.1]{LPST26} via a short elementary argument, while Task~2 observes that estimating the uncentered second-moment matrix about the given origin carries the same cubic barrier. As is already implicit in the moment asymptotics of~\cite[Propositions~5.6, 5.9 and Lemma~5.11]{LPST26} (where the uncentered second moment takes the spiked form $s_n^2(I_n + c^2 vv^\top + o(1))$ along the hidden shift), a Rayleigh-quotient comparison immediately extracts a constant unsigned correlation $|w^\top v| = \Omega(1)$ (corresponding to two antipodal spherical caps around $\pm v$); our self-contained proof handles both tasks uniformly through the same algebraic regression identity~\eqref{eq:stein-reg} and the squared recovery statistic $\E[(w^\top G)^2]$. Notice that by itself this construction still does not yield a cubic lower bound for estimating the centered covariance $\Sigma_K = S_K - \mu_K\mu_K^\top$ alone.
 
-Our third theorem turns from black-box oracle lower bounds to a canonical algorithmic paradigm for volume estimation: \emph{single-trajectory Gaussian annealed importance sampling (AIS)}~\cite{Neal01} driven by exact heat-bath hit-and-run~\cite{LV06corner,LV06sim} on the unit cube $K=[-1,1]^n$. Even when exact chord endpoints are available at zero query cost, a single annealed trajectory cannot bridge the cold Gaussian and uniform distributions in subcubic length.
+Our third theorem turns from black-box oracle lower bounds to a canonical algorithmic paradigm for volume estimation: \emph{single-trajectory Gaussian annealed importance sampling (AIS)}~\cite{Neal01} driven by exact heat-bath hit-and-run~\cite{LV06corner,LV06sim} on the unit cube $K=[-1,1]^n$. Even when exact chord endpoints are available at zero query cost, a single annealed trajectory cannot bridge the cold Gaussian and uniform distributions in $O(n^{3-\delta})$ steps for any fixed $\delta>0$ (and indeed requires $\Omega(n^3/\log^8 n)$ steps).
 
 Specifically, on $K=[-1,1]^n$, define the quadratic energy $E(x)=\norm{x}^2$ and the truncated Gaussian family
 \[
@@ -154,15 +154,15 @@ Note that Theorem~\ref{thm:ais} analyzes a specific estimator family on a known 
 
 \subsection{Overview of proof techniques and relation to prior work}
 
-The key conceptual obstacle separating rounding lower bounds from volume lower bounds is the difference between \emph{learning a direction} and \emph{estimating a scalar}. In~\cite{LPST26}, shifting a Gaussian polar polytope by a single random vector $\lambda G$ moves the centroid in direction $-G$, which forces a centering algorithm to learn $G$, whereas rotational invariance implies that the expected volume depends only on $\norm{G}$ and is blind to the orientation of $G$.
+The key conceptual obstacle separating rounding lower bounds from volume lower bounds is the difference between \emph{learning a direction} and \emph{estimating a scalar}. In~\cite{LPST26}, shifting a Gaussian polar polytope by a single random vector $\lambda G$ moves the centroid in direction $-G$, which forces a centering algorithm to learn $G$, whereas rotational invariance implies that the law of the polytope's volume (and its clipped conditional expectation) depends only on $\norm{G}$ and is blind to the orientation of $G$.
 
 To overcome this obstacle in Theorem~\ref{thm:volume}, we introduce a \emph{two-block lift} in $\R^{n+1}$ (Section~\ref{sec:construction}): we draw two independent families of shifted Gaussian linear constraints $X_i = Z_i + \lambda G$ and $Y_i = W_i + \lambda H$, and define
 \[
  K = \big\{(x,t)\in\R^{n+1} : h_X(x) \le 1+t,\; h_Y(x)\le 1-t\big\}.
 \]
-Integrating out the extra coordinate $t$ yields the exact identity $\vol_{n+1}(K) = \frac{2}{n+1}\vol_n(\{x : \frac{1}{2}(h_X(x)+h_Y(x))\le 1\})$, making $\vol_{n+1}(K)$ depend on the \emph{sum} $\xi = \lambda(G+H)/2$ of the two hidden vectors, while every membership query $(x,t)$ decomposes cleanly into two separate comparisons against $X$ and $Y$.
+Integrating out the extra coordinate $t$ yields the exact identity $\vol_{n+1}(K) = \frac{2}{n+1}\vol_n(\{x : \frac{1}{2}(h_X(x)+h_Y(x))\le 1\})$ on the high-probability geometric event, coupling the volume to the \emph{sum} $\xi = \lambda(G+H)/2$ of the two hidden vectors while keeping every membership query $(x,t)$ separable across the two blocks $X$ and $Y$.
 
-In Section~\ref{sec:volume-stat}, we compute the exact angular expectation of the radial volume integral via a closed-form shifted ellipsoid volume formula, obtaining a strictly increasing function $F(\norm{\xi}^2)$ with an explicit logarithmic derivative lower bound, and prove tight second-moment concentration via bivariate Gaussian inclusion-exclusion and a positive mixed-derivative integral representation. Inverting $\log F$ maps any relative-error volume estimate into an accurate scalar estimate $\widehat{R}$ of $\norm{G+H}^2$ to additive error strictly less than $\sqrt{n}/8$.
+In Section~\ref{sec:volume-stat}, we compute the exact conditional expectation $F(\norm{\xi}^2) = \E[I_\xi \mid G, H]$ of the clipped radial integral via a closed-form shifted ellipsoid volume formula, obtaining a strictly increasing function $F$ of $\norm{\xi}^2$ with an explicit logarithmic derivative lower bound, and prove tight second-moment concentration transferring this monotone profile to the realized volume $\vol_{n+1}(K)$ with probability $1-o(1)$ via bivariate Gaussian inclusion-exclusion and a positive mixed-derivative integral representation. Inverting $\log F$ maps any relative-error volume estimate into an accurate scalar estimate $\widehat{R}$ of $\norm{G+H}^2$ to additive error strictly less than $\sqrt{n}/8$.
 
 In Section~\ref{sec:transcript}, we replace the membership oracle by the stronger \emph{first-violating-row} oracle (adapted from~\cite[\S5]{LPST26}). For a fixed seed $\omega$, each transcript leaf restricts the rows to a Cartesian product of halfspace events, preserving two conditional independence properties: the $X$ and $Y$ blocks remain independent given $\Ttr = (\omega, \Tans)$, and all unshifted rows remain independent given $(G,H,\Ttr)$. Rather than invoking a log-Sobolev or Brascamp--Lieb inequality, we establish an elementary algebraic Gaussian regression identity,
 \[
@@ -334,6 +334,7 @@ On $\mathcal{E}_{\mathrm{norm}}\cap\mathcal{E}_{\mathrm{sup}}$, clipping is inac
 \begin{equation}\label{eq:vol-Ixi}
  \vol_{n+1}(K) = \frac{2 v_n}{n+1}\, I_\xi.
 \end{equation}
+Clipping is essential for taking conditional expectations given $(G,H)$: without clipping, for any fixed shift $\xi$, all shifted rows can lie in a common open halfspace with tiny positive probability, rendering $K$ unbounded and $\E[\vol_{n+1}(K)\mid G,H] = \infty$. Likewise, for a fixed realization of the unshifted rows $(Z_i, W_i)$, the realized volume need not be monotone in $\norm{\xi}^2$ (because fixed rows can break symmetry); it is the clipped conditional expectation $F(\norm{\xi}^2) = \E[I_\xi \mid G, H]$ below that is strictly increasing in $\norm{\xi}^2$, and concentration (Lemma~\ref{lem:variance} and Proposition~\ref{prop:inverse}) transfers this monotone dependence to the realized volume $\vol_{n+1}(K)$ with probability $1-o(1)$.
 
 \subsection{Exact angular average and sensitivity to the squared norm}\label{sec:ellipsoid}
 
@@ -869,7 +870,7 @@ Comparing with the upper bound $w^\top S_K w \le \sigma_0^2(1.3 + 27(w^\top v)^2
 \[
  27(w^\top v)^2 \ge 3.0625 - 1.3 - o(1) = 1.7625 - o(1),
 \]
-whence $|w^\top v| \ge 1/5$ for large $n$.
+whence $|w^\top v| \ge 1/5$ for large $n$. (As noted in Section~\ref{sec:intro}, the same Rayleigh comparison applies directly to the spiked uncentered second-moment asymptotics of~\cite[Propositions~5.6, 5.9 and Lemma~5.11]{LPST26}; the unsigned condition $|w^\top v|\ge 1/5$ corresponds to landing in one of two antipodal caps around $\pm v$ and is handled seamlessly by the squared statistic $(w^\top G)^2$ below.)
 
 \smallskip\noindent\emph{Information-theoretic lower bound for unit-vector recovery.}
 Suppose a randomized algorithm solves Task~1 or Task~2 with probability at least $2/3$ using worst-case expected query complexity $Q$. Cap its query count at $q := \max(1, \lceil 6Q\rceil)$ (outputting $e_1$ on overflow), losing at most $1/6$ success probability on promised inputs by Markov's inequality. Grant the algorithm the stronger single-block first-violating-row oracle (returning at most $N+1$ outcomes per query), yielding the full transcript $\Ttr = (\omega, \Tans)$ and a measurable unit vector $w = w(\Ttr)$.
@@ -996,7 +997,7 @@ For any prescribed constant $B>0$, there exist constants $c_1, C_1 > 0$ (indepen
  \begin{aligned}
   c_1\sqrt{\ell/n} \;\le\; \max_{1\le i\le n} |u_i| &\;\le\; C_1\sqrt{\ell/n}, \\
   \left|\sum_{i=1}^n d_i u_i^2 - \frac{1}{n}\sum_{i=1}^n d_i\right| &\;\le\; C_1\sqrt{\ell/n}
-    \qquad \big(d_i \in \{x_i^2,\, x_i^4,\, x_i w_i\}\big), \\
+    \qquad \Big(d \in \big\{(x_i^2)_{i=1}^n,\, (x_i^4)_{i=1}^n,\, (x_i w_i)_{i=1}^n\big\}\Big), \\
   |x^\top u| + \left|\sum_{i=1}^n x_i^5 u_i\right| &\;\le\; C_1\sqrt{\ell}, \\
   \sum_{i=1}^n |u_i|^3 &\;\le\; \frac{C_1}{\sqrt{n}}
  \end{aligned}
@@ -1005,7 +1006,7 @@ simultaneously with probability at least $1 - n^{-B}$.
 \end{lemma}
 
 \begin{proof}
-Represent $u = g/\norm{g}$ where $g = (g_1,\ldots,g_n)\sim\N(0, I_n)$. For any bounded weights $d_i\in [-2, 2]$ and $|s|\le 1/8$, the cumulant generating function of $d_i(g_i^2 - 1)$ satisfies
+Represent $u = g/\norm{g}$ where $g = (g_1,\ldots,g_n)\sim\N(0, I_n)$. For any fixed bounded vector $d = (d_1,\ldots,d_n)\in [-2, 2]^n$ and $|s|\le 1/8$, the cumulant generating function of $d_i(g_i^2 - 1)$ satisfies
 \[
  \log\E\big[e^{s d_i(g_i^2 - 1)}\big] = -s d_i - \frac{1}{2}\log(1 - 2s d_i) \le C s^2.
 \]
@@ -1013,7 +1014,7 @@ Multiplying over $i=1,\ldots,n$ and applying Markov's inequality at $s = \pm c'\
 \[
  \Pr\!\left(\left|\frac{1}{n}\sum_{i=1}^n d_i(g_i^2 - 1)\right| > C'\sqrt{\ell/n}\right) \le 2 n^{-B-2}
 \]
-for $C'$ sufficiently large. Applying this to $d_i \equiv 1$ shows $|\norm{g}^2/n - 1| \le C'\sqrt{\ell/n}$, and applying it to $d_i \in \{x_i^2, x_i^4, x_i w_i\}$ and dividing by $\norm{g}^2/n$ yields the second line of~\eqref{eq:good-dir}. The upper bound on $\max_i |g_i|$ and the bounds on $|x^\top g|$ and $|\sum x_i^5 g_i|$ follow from Lemma~\ref{lem:gauss-basic}(1) (as $\norm{x}^2 \le n$ and $\sum x_i^{10}\le n$). For the lower bound on $\max_i |g_i|$, Lemma~\ref{lem:gauss-basic}(2) gives $\Pr(|g_1| > \sqrt{\ell}) \ge c' \ell^{-1/2} n^{-1/2}$, so
+for $C'$ sufficiently large. Applying this to the constant vector $d = (1,\ldots,1)$ shows $|\norm{g}^2/n - 1| \le C'\sqrt{\ell/n}$, and applying it to each of the three fixed vectors $d \in \{(x_i^2)_{i=1}^n,\, (x_i^4)_{i=1}^n,\, (x_i w_i)_{i=1}^n\}$ and dividing by $\norm{g}^2/n$ yields the second line of~\eqref{eq:good-dir}. The upper bound on $\max_i |g_i|$ and the bounds on $|x^\top g|$ and $|\sum x_i^5 g_i|$ follow from Lemma~\ref{lem:gauss-basic}(1) (as $\norm{x}^2 \le n$ and $\sum x_i^{10}\le n$). For the lower bound on $\max_i |g_i|$, Lemma~\ref{lem:gauss-basic}(2) gives $\Pr(|g_1| > \sqrt{\ell}) \ge c' \ell^{-1/2} n^{-1/2}$, so
 \[
  \Pr\!\left(\max_{1\le i\le n}|g_i| \le \sqrt{\ell}\right) \le \exp\!\left(-c'\sqrt{n/\ell}\right) \ll n^{-B-2}.
 \]
@@ -1145,13 +1146,13 @@ For every fixed constant $B>0$, there exists $C_B > 0$ such that for all suffici
 \end{proposition}
 
 \begin{proof}
-Invoke Lemmas~\ref{lem:dir-conc} and~\ref{lem:chord-bias} with failure exponent $B_{\mathrm{dir}} = B + 10 \ge 20$. At an active point $x = x_{i-1}$ (where $r_2 = E(x)/n > 1/4$) and direction $u = u_i$, put $a_x := \frac{6}{r_2^3}(w(x)^\top u)$ and let $\bar{a}_x := \mathrm{clip}(a_x, [-C_4\sqrt{\ell}, C_4\sqrt{\ell}])$, choosing $C_4$ large enough that $\bar{a}_x = a_x$ whenever $u$ satisfies~\eqref{eq:good-dir} (since $r_2 > 1/4$ and $|w^\top u| \le |\sum x_i^5 u_i| + |x^\top u| \le C_1\sqrt{\ell}$). Choose $B_0$ in $R_0 = B_0\sqrt{\ell}$ large enough that $B_0 \ge 2 C_1$ (so $R_0 \ge 2|x^\top u|$ on~\eqref{eq:good-dir}) and $c_* R_0 \ge C_4\sqrt{\ell}$ (so that for $|a_x|\le C_4\sqrt{\ell}$, the quadratic $t\mapsto a_x t + c_* t^2$ attains its minimum inside $[-R_0/2, R_0/2]$ and increases outwards past both clipping thresholds $\pm R_0$). Consequently, on~\eqref{eq:good-dir}, Lemma~\ref{lem:F6-drift} implies
+Invoke Lemmas~\ref{lem:dir-conc} and~\ref{lem:chord-bias} with failure exponent $B_{\mathrm{dir}} := \max(20, B + 10)$. At an active point $x = x_{i-1}$ (where $r_2 = E(x)/n > 1/4$) and direction $u = u_i$, put $a_x := \frac{6}{r_2^3}(w(x)^\top u)$ and let $\bar{a}_x := \mathrm{clip}(a_x, [-C_4\sqrt{\ell}, C_4\sqrt{\ell}])$, choosing $C_4$ large enough that $\bar{a}_x = a_x$ whenever $u$ satisfies~\eqref{eq:good-dir} (since $r_2 > 1/4$ and $|w^\top u| \le |\sum x_i^5 u_i| + |x^\top u| \le C_1\sqrt{\ell}$). Choose $B_0$ in $R_0 = B_0\sqrt{\ell}$ large enough that $B_0 \ge 2 C_1$ (so $R_0 \ge 2|x^\top u|$ on~\eqref{eq:good-dir}) and $c_* R_0 \ge C_4\sqrt{\ell}$ (so that for $|a_x|\le C_4\sqrt{\ell}$, the quadratic $t\mapsto a_x t + c_* t^2$ attains its minimum inside $[-R_0/2, R_0/2]$ and increases outwards past both clipping thresholds $\pm R_0$). Consequently, on~\eqref{eq:good-dir}, Lemma~\ref{lem:F6-drift} implies
 \begin{equation}\label{eq:clipped-drift}
  F_6(x + tu) - F_6(x) \;\ge\; \bar{a}_x v + c_* v^2,
 \end{equation}
 where $v = \mathrm{clip}(t, [-R_0, R_0])$.
 
-Replacing $a_x$ by $\bar{a}_x$ in Lemma~\ref{lem:chord-bias} (note $a_x \ne \bar{a}_x$ occurs only off~\eqref{eq:good-dir}, with probability at most $n^{-B-10}$, while $|a_x v|\le C\sqrt{n}\,R_0$) gives, with $V_x := \E[v^2 \mid x]$,
+Replacing $a_x$ by $\bar{a}_x$ in Lemma~\ref{lem:chord-bias} (note $a_x \ne \bar{a}_x$ occurs only off~\eqref{eq:good-dir}, with probability at most $n^{-B_{\mathrm{dir}}} \le n^{-20}$, while $|a_x v|\le C\sqrt{n}\,R_0$) gives, with $V_x := \E[v^2 \mid x]$,
 \[
  \big|\E[\bar{a}_x v \mid x]\big|
  \le C\frac{\ell^3}{\sqrt{n}}\sqrt{V_x} + O(n^{-10})
@@ -1176,7 +1177,7 @@ Iterating this conditional bound over $i=1,\ldots,T$ yields $\E_Q[\exp(-\theta\s
 \]
 Note that $(B+2)\ell/\theta = \frac{B+2}{c'}\ell^2 = o(n)$.
 
-By a union bound over all $T\le n^3$ steps, the good-direction event~\eqref{eq:good-dir} holds at every active step with $Q$-probability at least $1 - T n^{-B-10} \ge 1 - n^{-B-7}$. On the intersection of this event with the martingale lower bound above, summing~\eqref{eq:clipped-drift} over all active steps telescopes $F_6$:
+By a union bound over all $T\le n^3$ steps, the good-direction event~\eqref{eq:good-dir} holds at every active step with $Q$-probability at least $1 - T n^{-B_{\mathrm{dir}}} \ge 1 - n^{-B-7}$. On the intersection of this event with the martingale lower bound above, summing~\eqref{eq:clipped-drift} over all active steps telescopes $F_6$:
 \[
  512 n \ge F_6(x_{\min(\tau, T)}) - F_6(x_0)
  \ge \sum_{i=1}^T \Xi_i + \frac{c_*}{2}\sum_{i=1}^T v_i^2
@@ -1198,9 +1199,9 @@ For probability measures $P_1, P_2$ on a common measurable space, define the rel
 (set to $+\infty$ when $P_1\not\ll P_2$). Recall its elementary properties (following directly from $-\log t \ge 1-t$ and density factorization): nonnegativity $\DKL(P_1\|P_2)\ge 0$, the chain rule, and data processing (forgetting variables cannot increase $\DKL$).
 
 \begin{lemma}[Two-marginal KL identity and one-sided antisymmetric Hellinger--KL bound]\label{lem:kl-tools}
-Let $(E, \mathcal{E})$ be a measurable space.
+Let $(E, \mathcal{E})$ be a standard Borel space.
 \begin{enumerate}
- \item For any joint probability measure $\mu$ on $E\times E$ with marginals $\mu_1, \mu_2$ and any probability measure $\nu$ on $E$,
+ \item For any joint probability measure $\mu$ on $E\times E$ with marginals $\mu_1, \mu_2$ and any probability measure $\nu$ on $E$, using the ($\mu_1$-a.s.\ and $\mu_2$-a.s.\ unique) regular conditional laws $\mu(\cdot\mid X)$ and $\mu(\cdot\mid Y)$,
  \begin{equation}\label{eq:two-marginal}
   \begin{aligned}
    \E_{X\sim\mu_1}\big[\DKL(\mu(\cdot\mid X)\,\|\,\nu)\big]
@@ -1209,7 +1210,7 @@ Let $(E, \mathcal{E})$ be a measurable space.
    \ge \DKL(\mu\,\|\,\nu\otimes\nu).
   \end{aligned}
  \end{equation}
- \item For any antisymmetric measurable function $g:E\times E\to\R$ (meaning $g(x,y) = -g(y,x)$), any swap-invariant probability measure $\rho$ on $E\times E$, and any probability measure $\mu$ on $E\times E$,
+ \item For any bounded antisymmetric measurable function $g:E\times E\to\R$ (meaning $g(x,y) = -g(y,x)$), any swap-invariant probability measure $\rho$ on $E\times E$, and any probability measure $\mu$ on $E\times E$ satisfying $\DKL(\mu\,\|\,\rho) < \infty$,
  \begin{equation}\label{eq:antisym-kl}
   \int g\,d\mu \;\le\; 4\sqrt{\left(\int g_+^2\,d\mu\right)\DKL(\mu\,\|\,\rho)}.
  \end{equation}
@@ -1217,14 +1218,22 @@ Let $(E, \mathcal{E})$ be a measurable space.
 \end{lemma}
 
 \begin{proof}
-For~(1), if $\DKL(\mu\|\nu\otimes\nu) = \infty$ there is nothing to prove (the left side is also infinite). Otherwise, let $p(x,y) = d\mu/d(\nu\otimes\nu)$ with marginals $p_1(x) = d\mu_1/d\nu$ and $p_2(y) = d\mu_2/d\nu$. The conditional densities with respect to $\nu$ are $p(x,y)/p_1(x)$ and $p(x,y)/p_2(y)$, so the left-hand side of~\eqref{eq:two-marginal} equals
+For~(1), because $(E,\mathcal{E})$ is standard Borel, regular conditional probabilities $\mu(\cdot\mid x)$ and $\mu(\cdot\mid y)$ exist uniquely $\mu_1$-a.s.\ and $\mu_2$-a.s., the conditional relative entropies are Borel measurable, and the chain rule for relative entropy holds. Writing $A := \E_{X\sim\mu_1}[\DKL(\mu(\cdot\mid X)\|\nu)]$ and $B := \E_{Y\sim\mu_2}[\DKL(\mu(\cdot\mid Y)\|\nu)]$, the chain rule gives
 \[
- \iint \left(\log\frac{p(x,y)}{p_1(x)} + \log\frac{p(x,y)}{p_2(y)}\right)d\mu(x,y)
- = \iint \left(\log p(x,y) + \log\frac{p(x,y)}{p_1(x)p_2(y)}\right)d\mu(x,y),
+ \DKL(\mu\,\|\,\nu\otimes\nu) = \DKL(\mu_1\,\|\,\nu) + A = \DKL(\mu_2\,\|\,\nu) + B.
 \]
-which equals $\DKL(\mu\|\nu\otimes\nu) + \DKL(\mu\|\mu_1\otimes\mu_2) \ge \DKL(\mu\|\nu\otimes\nu)$.
+Moreover, since $\mu_1(\cdot) = \int \mu(\cdot\mid y)\,d\mu_2(y)$, convexity of relative entropy (applied via its supremum over finite measurable partitions of $E$) yields $\DKL(\mu_1\,\|\,\nu) \le B$, and hence
+\[
+ \max(A, B) \;\le\; \DKL(\mu\,\|\,\nu\otimes\nu) \;=\; \DKL(\mu_1\,\|\,\nu) + A \;\le\; A + B.
+\]
+In particular, $A + B < \infty$ if and only if $\DKL(\mu\,\|\,\nu\otimes\nu) < \infty$. If $A + B = \infty$, then $\DKL(\mu\,\|\,\nu\otimes\nu) = \infty$ and both sides of~\eqref{eq:two-marginal} equal $+\infty$. Assume now that $A + B < \infty$, so $\DKL(\mu\,\|\,\nu\otimes\nu) < \infty$, $\mu\ll\nu\otimes\nu$ with density $p(x,y) = d\mu/d(\nu\otimes\nu)$, and the marginals have densities $p_1(x) = d\mu_1/d\nu$, $p_2(y) = d\mu_2/d\nu$ with $\DKL(\mu_i\,\|\,\nu) \le \DKL(\mu\,\|\,\nu\otimes\nu) < \infty$. Because $t\log t \ge -e^{-1}$, all three logarithms $\log p$, $\log p_1$, and $\log p_2$ belong to $L^1(\mu)$, and $\mu(\{p_1>0,\, p_2>0\}) = 1$ (which also implies $\mu\ll\mu_1\otimes\mu_2$ with density $p/(p_1 p_2)$). The a.s.\ unique regular conditional densities with respect to $\nu$ are $p(x,y)/p_1(x)$ and $p(x,y)/p_2(y)$, so integrating the $L^1(\mu)$ identity
+\[
+ \log\frac{p(x,y)}{p_1(x)} + \log\frac{p(x,y)}{p_2(y)}
+ = \log p(x,y) + \log\frac{p(x,y)}{p_1(x)p_2(y)}
+\]
+against $\mu$ gives $A + B = \DKL(\mu\,\|\,\nu\otimes\nu) + \DKL(\mu\,\|\,\mu_1\otimes\mu_2) \ge \DKL(\mu\,\|\,\nu\otimes\nu)$.
 
-For~(2), assume $\DKL(\mu\|\rho) < \infty$ and put $f = d\mu/d\rho$, $f^*(x,y) = f(y,x)$. Decomposing $g = g_+ - g_-$ where $g_-(x,y) = g_+(y,x)$, swap invariance of $\rho$ gives
+For~(2), since $\DKL(\mu\|\rho) < \infty$, we have $\mu\ll\rho$ with density $f = d\mu/d\rho \in L^1(\rho)$; put $f^*(x,y) = f(y,x)$. Because $g$ is bounded, $g, g_+, g_- \in L^\infty(E\times E)$ and $g_+(f + f^*) \in L^1(\rho)$, where $g = g_+ - g_-$ and $g_-(x,y) = g_+(y,x)$. Swap invariance of $\rho$ therefore gives
 \[
  \int g\,d\mu = \int g_+ f\,d\rho - \int g_- f\,d\rho = \int g_+(f - f^*)\,d\rho.
 \]
@@ -1233,15 +1242,15 @@ Dropping the negative region $\{f < f^*\}$ (since $g_+\ge 0$) and writing $f - f
  \int g\,d\mu \le 2\int g_+\sqrt{f}\,|\sqrt{f} - \sqrt{f^*}|\,d\rho
  \le 2\sqrt{\int g_+^2 f\,d\rho}\;\|\sqrt{f} - \sqrt{f^*}\|_{L^2(\rho)}
 \]
-by Cauchy--Schwarz. By the triangle inequality in $L^2(\rho)$ and swap invariance of $\rho$,
+by Cauchy--Schwarz (with $g_+\sqrt{f}, \sqrt{f}, \sqrt{f^*} \in L^2(\rho)$). By the triangle inequality in $L^2(\rho)$ and swap invariance of $\rho$,
 \[
  \|\sqrt{f} - \sqrt{f^*}\|_{L^2(\rho)} \le \|\sqrt{f} - 1\|_{L^2(\rho)} + \|1 - \sqrt{f^*}\|_{L^2(\rho)} = 2\|\sqrt{f} - 1\|_{L^2(\rho)}.
 \]
-Finally, using the elementary inequality $2(1-\sqrt{t}) \le -\log t$ for all $t>0$ (equivalent to $\log u \le u - 1$ at $u=\sqrt{t}$) at $t = 1/f$ gives
+Finally, for all $u \ge 0$ (with $0\log 0 := 0$), we have $2(u - \sqrt{u}) \le u\log u$ (for $u>0$, dividing by $u$ reduces this to $2(1 - u^{-1/2}) \le \log u$, i.e., $\log(u^{-1/2}) \le u^{-1/2} - 1$). Since $\int f\,d\rho = \int 1\,d\rho = 1$, integrating at $u = f$ gives
 \[
  \int (\sqrt{f} - 1)^2\,d\rho = \int (f - 2\sqrt{f} + 1)\,d\rho
- = 2\int \left(1 - \sqrt{\frac{1}{f}}\right)d\mu
- \le \int \log f\,d\mu = \DKL(\mu\,\|\,\rho).
+ = 2\int (f - \sqrt{f})\,d\rho
+ \le \int f\log f\,d\rho = \DKL(\mu\,\|\,\rho).
 \]
 Combining the displays proves~\eqref{eq:antisym-kl}.
 \end{proof}
@@ -1299,9 +1308,9 @@ Expanding $\DKL(\mathcal{R}(\text{path},\tau) \| P\otimes\mathcal{L}_{\mathcal{R
  \sum_{i=1}^T \E_{\mathcal{R}}\big[\DKL\big(\mu_i(x_{i-1} \mid x_i)\,\|\,\nu_i\big)\big]
  \le \log\!\left(\frac{1}{\alpha_F}\right) + \log(T+2).
 \]
-Adding the two inequalities and applying Lemma~\ref{lem:kl-tools}(1) on each chord proves~\eqref{eq:chord-kl-sum}.
+Adding the two inequalities shows that the expected sum of the two conditional relative entropies on each chord $L_i$ (a compact line segment in $[-1,1]^n$, hence a standard Borel space) is bounded by $2\log(1/\alpha_F) + 2\log(T+2) < \infty$. In particular, for each $i$ and $\mathcal{R}$-a.e.\ $\mathcal{C}_i$, both conditional KL costs are finite, so Lemma~\ref{lem:kl-tools}(1) gives $\DKL(\mu_i\|\nu_i\otimes\nu_i) < \infty$ $\mathcal{R}$-a.s.\ and summing over $i$ proves~\eqref{eq:chord-kl-sum}.
 
-Now apply Lemma~\ref{lem:kl-tools}(2) on each chord $L_i$ with the antisymmetric energy difference $g(x,y) = E(x) - E(y)$ and the swap-invariant product measure $\rho = \nu_i\otimes\nu_i$. Notice that the activity indicator $\ind_{\{i\le\tau\}}$ is $\mathcal{C}_i$-measurable. Hence, for each $i=1,\ldots,T$,
+Now apply Lemma~\ref{lem:kl-tools}(2) on each chord $L_i$ with the bounded antisymmetric energy difference $g(x,y) = E(x) - E(y)$ ($|g|\le n$ on $[-1,1]^n\times[-1,1]^n$), the swap-invariant product measure $\rho = \nu_i\otimes\nu_i$, and $\DKL(\mu_i\|\nu_i\otimes\nu_i) < \infty$ ($\mathcal{R}$-a.s.). Notice that the activity indicator $\ind_{\{i\le\tau\}}$ is $\mathcal{C}_i$-measurable. Hence, for each $i=1,\ldots,T$,
 \[
  \E_{\mathcal{R}}\big[\ind_{\{i\le\tau\}}\big(E(x_{i-1}) - E(x_i)\big)\big]
  \le 4\,\E_{\mathcal{R}}\!\left[\ind_{\{i\le\tau\}}\sqrt{\E_{\mu_i}[(E(x_{i-1})-E(x_i))_+^2]\,\DKL(\mu_i\|\nu_i\otimes\nu_i)}\right].
@@ -1331,7 +1340,7 @@ For~(2), suppose $\alpha \le 1/2$. Note that $P(Y > 1) \le \E_P[\min(1, Y)] = \a
 \]
 whence $\Var_P(Y) = \E_P[Y^2] - 1 \ge \frac{(1-\alpha)^2}{\alpha} - 1 \ge \frac{1}{4\alpha} - 1$ for $\alpha\le 1/2$.
 
-For~(3), if $T \le n^{3-\delta}$ for fixed $\delta > 0$, then the exponential term in~\eqref{eq:thm3-bound} is at most $(n^3+2)\exp(-c_A n^{\delta}/(2\ell^7))$, which is $o(n^{-A})$ for every fixed $A > 0$. Hence $\alpha$ decays faster than every inverse polynomial in $n$. Given $m = n^{O(1)}$ arbitrarily coupled paths with normalized weights $Y^{(1)},\ldots,Y^{(m)}$ sharing marginal law $P$, any convex combination $\bar{Y} = \sum_{r=1}^m \gamma_r Y^{(r)}$ satisfies $\bar{Y} \ge 1/2 \implies \max_r Y^{(r)} \ge 1/2$, so a union bound gives $\Pr(\bar{Y} \ge 1/2) \le m\cdot 2\alpha$, which still decays faster than every inverse polynomial in $n$.
+For~(3), if $T \le n^{3-\delta}$ for fixed $\delta > 0$, then for $n\ge 3$ (so $\ell = \log n \ge 1$) we have $\ell(n + T\ell^6/n) \le \ell n + n^{2-\delta}\ell^7 \le 2\ell^7 n^{2-\min(\delta,1)}$. Hence the exponential term in~\eqref{eq:thm3-bound} is at most $(n^3+2)\exp(-c_A n^{\min(\delta,1)}/(2\ell^7))$, which is $o(n^{-A})$ for every fixed $A > 0$. Hence $\alpha$ decays faster than every inverse polynomial in $n$. Given $m = n^{O(1)}$ arbitrarily coupled paths with normalized weights $Y^{(1)},\ldots,Y^{(m)}$ sharing marginal law $P$, any convex combination $\bar{Y} = \sum_{r=1}^m \gamma_r Y^{(r)}$ satisfies $\bar{Y} \ge 1/2 \implies \max_r Y^{(r)} \ge 1/2$, so a union bound gives $\Pr(\bar{Y} \ge 1/2) \le m\cdot 2\alpha$, which still decays faster than every inverse polynomial in $n$.
 \end{proof}
 
 \section*{Contributions and AI-Assistance Disclosure}
@@ -1345,6 +1354,11 @@ Qian Peng and Peiwei Wu conceived the research program, formulated the algorithm
 I.~B\'ar\'any and Z.~F\"uredi,
 \emph{Computing the volume is difficult},
 Discrete \& Computational Geometry \textbf{2} (1987), 319--326.
+
+\bibitem{CAG25}
+A.~Cornelissen, S.~Apers, and S.~Gribling,
+\emph{How to compute the volume in low dimension?},
+Proceedings of the 52nd International Colloquium on Automata, Languages, and Programming (ICALP 2025), LIPIcs \textbf{334}, pp.~61:1--61:18.
 
 \bibitem{CV18}
 B.~Cousins and S.~Vempala,
@@ -1363,7 +1377,7 @@ Discrete \& Computational Geometry \textbf{1} (1986), 289--292.
 
 \bibitem{JLLV21}
 H.~Jia, A.~Laddha, Y.~T.~Lee, and S.~S.~Vempala,
-\emph{Reducing isotropy and volume to KLS: faster rounding and volume algorithms},
+\emph{Reducing isotropy and volume to KLS: an $O^*(n^3\psi^2)$ volume algorithm},
 Proceedings of the 53rd Annual ACM SIGACT Symposium on Theory of Computing (STOC 2021), pp.~961--974.
 
 \bibitem{Klartag23}

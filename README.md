@@ -3,7 +3,7 @@
 **Qian Peng** · [0009-0009-2486-2485](https://orcid.org/0009-0009-2486-2485) · Corresponding author · [qianpeng@student.unimelb.edu.au](mailto:qianpeng@student.unimelb.edu.au)  
 **Peiwei Wu** · [0009-0008-3096-1669](https://orcid.org/0009-0008-3096-1669)
 
-Preprint dated December 23, 2026 · Package version 1.0.0
+Preprint dated December 23, 2026 · Package version 1.1.0
 
 [Read the manuscript](main.pdf) · [LaTeX source](main.tex) · [Verification script](verify.py) · [Citation](CITATION.cff) · [Preprint metadata](.zenodo.json) · [License](LICENSE)
 
@@ -34,18 +34,18 @@ From the directory containing these files, run
 python3 -I -B -W error verify.py
 ```
 
-The script requires only Python 3.9+ and the Python standard library (`math`, `random`), reads no external files, and uses no network services. Successful execution completes in under one second and ends with `ALL VERIFICATION CHECKS PASSED (8/8 suites).` and exit status `0`.
+The script requires only Python 3.9+ and the Python standard library (`math`, `random`), reads no external files, and uses no network services. It performs selected numerical checks (falsification tests supplementing the asymptotic proofs, not a formal certification), completes in under one second, and ends with `ALL SELECTED NUMERICAL CHECKS PASSED (8/8 suites).` and exit status `0`.
 
 | Suite | Manuscript reference | What the script checks |
 | --- | --- | --- |
 | 1 | §§2–4 | Exponential decay margin $\log(202/180) < \frac{1}{2}\log(4/3)$, 255-run median amplification and Markov capping bounds, 320 PSD trace-clipping trials $\operatorname{tr}(AB) \ge n - \operatorname{tr}(I-A)_+ - \operatorname{tr}(I-B)_+$, and 150 four-corner identity checks. |
-| 2 | Lemma 2.3 | Exact two-block polytope volume identity $\operatorname{vol}_{n+1}(K) = \frac{2}{n+1}\operatorname{vol}_n(B_h)$ across 18 random polytopes in $n=1,2$ via exact vertex-breakpoint integration (max rel err $< 10^{-14}$). |
-| 3 | Lemmas 3.1–3.2 | Exact spherical ellipsoid integral across **every** integer dimension $n = 1,\ldots,200$ (1,000 $(n,\|w\|)$ pairs, max log err $< 10^{-12}$) and the positive mixed-derivative 2D integral identity (max rel err $< 10^{-14}$). |
-| 4 | Lemmas 4.1–4.3 | Genuinely adaptive 2-query decision tree via exact 72-point Gauss–Hermite quadrature (129 active leaves, algebraic Gaussian regression error $< 10^{-14}$, cross-term cancellation $< 10^{-15}$, energy/deficit/trace bounds) plus 2D adaptive Monte Carlo ($60{,}000$ samples). |
-| 5 | Lemma 5.1 | Exact shifted-ellipsoid mean and covariance formulas across $n \in \{2,3,5,10,50\}$ (max err $< 10^{-15}$) and all mixture/correlation constants for Tasks 1 and 2. |
-| 6 | Lemmas 6.1, 6.3, 6.4 | Degree-4..6 sum-of-squares positivity, clipped-mean monotonicity $\bar{v}'(c) \le 0$, orthogonal Rademacher sign estimate, and full-chord sixth-moment drift on $[-1,1]^n$ ($n=200, 600$). |
-| 7 | Lemma 6.6(1) | Reverse-KL two-marginal chain-rule identity across 600 random joint distributions (max identity err $< 10^{-14}$). |
-| 8 | Lemma 6.6(2) | One-sided antisymmetric Hellinger–KL inequality across 1,500 random trials ($m=3,6,12$). |
+| 2 | Lemma 2.3, Eq. (8) | Two-block polytope volume identity $\operatorname{vol}_{n+1}(K) = \frac{2}{n+1}\operatorname{vol}_n(B_h)$ across 18 random polytopes in $n=1,2$ via vertex-breakpoint integration (max rel err $< 10^{-14}$). |
+| 3 | Lemmas 3.1–3.2 | Spherical ellipsoid integral across every integer dimension $n = 1,\ldots,200$ (1,000 $(n,\|w\|)$ pairs, 120-pt Gauss–Legendre quadrature, max log err $< 10^{-12}$) and the positive mixed-derivative 2D integral identity (max rel err $< 10^{-14}$). |
+| 4 | Lemmas 4.1–4.3 | Adaptive 2-query decision tree via 72-point Gauss–Hermite numerical quadrature (129 active leaves, algebraic Gaussian regression residual $< 10^{-14}$, cross-term cancellation $< 10^{-15}$, energy/deficit/trace bounds) plus 2D adaptive Monte Carlo ($60{,}000$ samples). |
+| 5 | Lemma 5.1, Eq. (28) | Shifted-ellipsoid mean and covariance formulas via 120-pt Gauss–Legendre quadrature across $n \in \{2,3,5,10,50\}$ (max err $< 10^{-15}$) and numerical constant checks for Tasks 1 and 2. |
+| 6 | Lemmas 6.1, 6.3, 6.4, Eqs. (29), (37) | Degree-4..6 sum-of-squares positivity, clipped-mean monotonicity $\bar{v}'(c) \le 0$, orthogonal Rademacher sign test (41 sampled thresholds), and full-chord sixth-moment drift on $[-1,1]^n$ ($n=200, 600$, 21 sampled positions per chord). |
+| 7 | Lemma 6.6(1), Eq. (40) | Two-marginal KL chain-rule identity and convexity/finiteness chain across 600 dense and 150 sparse/diagonal finite distributions (max identity err $< 10^{-14}$). |
+| 8 | Lemma 6.6(2), Eq. (41) | One-sided bounded antisymmetric Hellinger–KL inequality (finite KL, including $f=0$ cells) across 1,650 discrete trials ($m=3,6,12$) and 40 discretized $[-1,1]^n$ heat-bath chords. |
 
 ## Build the manuscript
 
