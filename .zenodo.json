@@ -1,0 +1,33 @@
+{
+  "title": "Superquadratic Membership Query Lower Bounds for Convex Body Volume Estimation",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publisher": "Zenodo",
+  "publication_date": "2026-12-23",
+  "version": "1.0.0",
+  "language": "eng",
+  "license": "cc-by-4.0",
+  "creators": [
+    {
+      "name": "Peng, Qian",
+      "orcid": "0009-0009-2486-2485",
+      "affiliations": []
+    },
+    {
+      "name": "Wu, Peiwei",
+      "orcid": "0009-0008-3096-1669",
+      "affiliations": []
+    }
+  ],
+  "description": "<p>We prove the first superquadratic randomized membership-query lower bound for estimating the volume of a high-dimensional convex body. Fix any L &gt; 0. For all sufficiently large dimensions D and every relative error parameter D<sup>&minus;L</sup> &le; &epsilon; &le; 1/2, estimating the volume of a convex body in R<sup>D</sup> to relative error &epsilon; with probability at least 2/3 requires &Omega;(D<sup>5/2</sup> / (&epsilon; log<sup>2</sup>(D/&epsilon;))) membership queries in worst-case expectation, with an absolute implicit constant independent of L. The hard instances are polynomial-facet polytopes sandwiched between (4&radic;(D&minus;1))<sup>&minus;1</sup> B<sub>2</sub><sup>D</sup> and 2 B<sub>2</sub><sup>D</sup>; after rescaling the inner ball to the Euclidean unit ball, the outer radius is O(&radic;D) and the bodies are already well-rounded (E[||X||<sub>2</sub><sup>2</sup>] = O(D)). For fixed &epsilon;, this rules out O&#771;(D<sup>2</sup>) general volume estimation and matches the quantum query upper bound O&#771;(D<sup>5/2</sup>) of Zhang; at &epsilon; &asymp; D<sup>&minus;1/2</sup>, the bound reaches &Omega;&#771;(D<sup>3</sup>).</p><p>The proof lifts two independent shifted Gaussian polar blocks into one extra coordinate so that the volume depends monotonically on the squared Euclidean norm of the sum of the two hidden shifts while membership queries remain separable across the two blocks. On the information-theoretic side, an elementary algebraic Gaussian regression identity relates posterior covariance deficits directly to the conditional mean energy of a first-violating-row transcript without functional inequalities, and a four-corner posterior coupling exposes an unresolved bilinear fluctuation defeating any scalar estimator.</p><p>We also establish two self-contained companion results: (1) a streamlined proof of the &Omega;(n<sup>3</sup>/log<sup>2</sup> n) membership-query lower bound for isotropic rounding with centering of Liu, Peng, Stepin, and Tang, extended to multiplicative approximation of the uncentered second-moment matrix about the origin; and (2) an unconditional &Omega;(n<sup>3</sup>/log<sup>8</sup> n) cubic path-overlap obstruction for single-trajectory Gaussian annealed importance sampling using exact heat-bath hit-and-run on [&minus;1, 1]<sup>n</sup> under arbitrary deterministic schedules, decaying faster than every inverse polynomial for T &le; n<sup>3&minus;&delta;</sup> and defeating even polynomially many coupled trajectories. The accompanying zero-dependency Python script verify.py checks all exact identities and core analytic inequalities across eight test suites.</p>",
+  "keywords": [
+    "convex body volume estimation",
+    "membership oracle",
+    "query complexity",
+    "lower bounds",
+    "isotropic rounding",
+    "Gaussian polar polytopes",
+    "annealed importance sampling",
+    "hit-and-run"
+  ]
+}

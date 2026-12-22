@@ -1,0 +1,1412 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=23mm,includefoot,footskip=24pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,microtype,xcolor}
+\definecolor{ink}{RGB}{25,63,92}
+\usepackage[colorlinks=true,allcolors=ink,bookmarksnumbered=true,unicode]{hyperref}
+\hypersetup{
+  pdftitle={Superquadratic Membership Query Lower Bounds for Convex Body Volume Estimation},
+  pdfauthor={Qian Peng and Peiwei Wu},
+  pdfsubject={Membership query lower bounds for convex body volume estimation, isotropic rounding, and annealed hit-and-run},
+  pdfkeywords={convex body volume estimation, membership oracle, query complexity, isotropic rounding, Gaussian polar polytopes, annealed importance sampling, hit-and-run}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\DeclareMathOperator{\vol}{vol}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\op}{op}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\N}{\mathcal N}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\DKL}{D_{\mathrm{KL}}}
+\newcommand{\Ttr}{\widetilde{T}}
+\newcommand{\Tans}{T_{\mathrm{ans}}}
+\newcommand{\norm}[1]{\|#1\|_2}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\clubpenalty=6000
+\widowpenalty=6000
+
+\title{Superquadratic Membership Query Lower Bounds\\for Convex Body Volume Estimation}
+\author{Qian Peng\thanks{Corresponding author. \href{mailto:qianpeng@student.unimelb.edu.au}{qianpeng@student.unimelb.edu.au}.} \and Peiwei Wu}
+\date{December 23, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove the first superquadratic randomized membership-query lower bound for estimating the volume of a high-dimensional convex body. Fix any $L>0$. For all sufficiently large dimensions $D$ and every accuracy parameter $D^{-L}\le\varepsilon\le 1/2$, any randomized algorithm that estimates the volume of a convex body in $\R^D$ to relative error $\varepsilon$ with probability at least $2/3$ requires
+\[
+ \Omega\!\left(\frac{D^{5/2}}{\varepsilon\log^2(D/\varepsilon)}\right)
+\]
+membership queries in worst-case expectation, with an absolute implicit constant independent of $L$. The hard instances are polytopes with polynomially many facets sandwiched between the supplied concentric balls $(4\sqrt{D-1})^{-1}B_2^D$ and $2B_2^D$; after rescaling the inner ball to the unit Euclidean ball, the outer radius is $O(\sqrt{D})$ and the instances are already well-rounded ($\E\norm{X}^2 = O(D)$). For fixed $\varepsilon$, this rules out $\widetilde{O}(D^2)$ general volume estimation and matches the quantum query upper bound $\widetilde{O}(D^{5/2})$ of Zhang; at $\varepsilon \asymp D^{-1/2}$, the lower bound reaches $\widetilde{\Omega}(D^3)$.
+
+Our construction lifts two independent shifted Gaussian polar blocks into one extra coordinate so that the volume depends monotonically on the squared Euclidean norm of the sum of the two hidden shifts, while membership queries remain separable across the two blocks. On the information-theoretic side, we avoid functional inequalities by establishing an elementary algebraic Gaussian regression identity relating the posterior covariance deficit to the conditional mean energy of a first-violating-row transcript, coupled with a positive semidefinite eigenvalue-clipping inequality and a four-corner posterior cancellation that converts any scalar squared-norm estimator into an unresolved bilinear inner product.
+
+We present two companion results in the same self-contained framework. First, we give a streamlined proof of the $\Omega(n^3/\log^2 n)$ membership-query lower bound of Liu, Peng, Stepin, and Tang for isotropic rounding with centering, and extend it to multiplicative approximation of the uncentered second-moment matrix about the origin. Second, we prove an unconditional cubic path-overlap obstruction for single-trajectory Gaussian annealed importance sampling using exact heat-bath hit-and-run on the cube $[-1,1]^n$: for arbitrary deterministic, not necessarily monotone schedules, achieving constant overlap (or constant probability of a half-expectation importance weight) requires $\Omega(n^3/\log^8 n)$ steps, and for $T\le n^{3-\delta}$ the overlap decays faster than any inverse polynomial, defeating even polynomially many coupled trajectories. All exact identities and core analytic inequalities are additionally checked by an accompanying standalone verification script.
+\end{abstract}
+
+\section{Introduction and main results}\label{sec:intro}
+
+Estimating the volume of a convex body $K\subset\R^D$ given only a membership oracle and concentric inner and outer Euclidean balls $r B_2^D \subseteq K \subseteq R B_2^D$ is one of the foundational problems of algorithmic convex geometry and theoretical computer science. Deterministic algorithms face an exponential barrier~\cite{Elekes86,BF87}: no deterministic algorithm using subexponentially many membership queries can approximate $\vol(K)$ even within a subexponential factor. In a landmark breakthrough, Dyer, Frieze, and Kannan~\cite{DFK91} showed that randomness overcomes this barrier, introducing a polynomial-time randomized approximation scheme based on rapidly mixing Markov chains. Subsequent advances lowered the randomized query complexity through simulated annealing and hit-and-run~\cite{LV06sim,LV06corner}, Gaussian cooling~\cite{CV18}, and reductions of isotropic rounding and volume estimation to the Kannan--Lov\'asz--Simonovits (KLS) conjecture~\cite{JLLV21}. Combined with Klartag's logarithmic bound for the KLS constant~\cite{Klartag23} and recent near-optimal isotropic rounding algorithms~\cite{LPST26}, the state-of-the-art classical query complexity stands at $\widetilde{O}(D^3/\varepsilon^2)$ for general convex bodies. On the quantum side, Zhang~\cite{Zhang26} recently established a quantum membership-query upper bound of $\widetilde{O}(D^{5/2} + D^{3/2}/\varepsilon)$ alongside an $\Omega(D)$ quantum lower bound.
+
+Progress on \emph{classical randomized lower bounds} has lagged far behind algorithmic upper bounds. For nearly two decades, the best known randomized membership-query lower bound for volume estimation remained the nearly quadratic $\Omega(D^2/\log D)$ bound of Rademacher and Vempala~\cite{RV08} (see also Vempala~\cite{Vempala26}, who proved a nearly quadratic lower bound for linear optimization, uniform sampling, and volume estimation). Recently, Liu, Peng, Stepin, and Tang~\cite{LPST26} proved a sharp $\Omega(D^3/\log^2 D)$ membership-query lower bound for \emph{isotropic rounding} (with a centering guarantee), matching their $\widetilde{O}(D^3)$ rounding algorithm up to polylogarithmic factors. However, as emphasized in~\cite{LPST26}, their hard distribution shifts a random Gaussian polar polytope along a single hidden direction; at a fixed shift magnitude, the orientation of a single hidden vector leaves the average volume invariant, so their argument did not improve the randomized lower bound for scalar volume estimation beyond $\widetilde{\Omega}(D^2)$.
+
+\subsection{Oracle model and conventions}
+
+Throughout the paper, logarithms are natural ($\log = \ln$) and $\norm{\cdot}$ denotes the Euclidean norm. A \emph{membership query} at an arbitrary point $x\in\R^D$ returns one bit indicating whether $x\in K$. Queries may be adaptive, computation between queries is unrestricted, and the algorithm is supplied with concentric inner and outer Euclidean balls $r B_2^D \subseteq K \subseteq R B_2^D$ known in advance. A randomized algorithm is specified by a private random seed $\omega$ (drawn independently of the input) together with measurable query policies and measurable output maps; success is required on every convex body satisfying the promise, and query complexity is measured by worst-case expected number of queries over promised inputs.
+
+\subsection{Main results}
+
+Our main theorem breaks the twenty-year quadratic barrier for randomized convex-body volume estimation.
+
+\begin{theorem}[Superquadratic volume lower bound]\label{thm:volume}
+Fix any constant $L>0$. There exist an absolute constant $c_0>0$ (independent of $L$) and a threshold $D_0(L)\ge 2$ such that for all dimensions $D\ge D_0(L)$ and every relative error parameter $D^{-L}\le \varepsilon \le 1/2$, any randomized algorithm that estimates $\vol_D(K)$ to relative error $\varepsilon$ with success probability at least $2/3$ requires worst-case expected membership-query complexity at least
+\begin{equation}\label{eq:thm1-bound}
+ c_0\,\frac{D^{5/2}}{\varepsilon\,\log^2(D/\varepsilon)}.
+\end{equation}
+Moreover, the lower bound holds for polytopes $K\subset\R^D$ with at most $2\lceil (D/\varepsilon)^{100}\rceil$ facets (polynomial in $D$ for fixed $L$) satisfying the supplied sandwiching promise
+\[
+ \frac{1}{4\sqrt{D-1}}\,B_2^D \;\subseteq\; K \;\subseteq\; 2 B_2^D.
+\]
+\end{theorem}
+
+\begin{remark}[Well-roundedness, uniformity in $L$, and accuracy regimes]
+Three features of Theorem~\ref{thm:volume} merit emphasis.
+\begin{enumerate}
+ \item \emph{Well-rounded hard instances.} Rescaling $K$ by $4\sqrt{D-1}$ places the supplied inner ball at $B_2^D$ and the outer ball at $8\sqrt{D-1}\,B_2^D$, so the sandwiching ratio is $R/r = 8\sqrt{D-1} = O(\sqrt{D})$. In particular, a uniform random point $X\sim\mathrm{Unif}(\widetilde{K})$ in the rescaled polytope $\widetilde{K} = 4\sqrt{D-1}\,K$ automatically satisfies $\E\norm{X}^2 \le 64(D-1) = O(D)$. Thus the hard instances of Theorem~\ref{thm:volume} are already \emph{well-rounded} in the standard sense of Lov\'asz--Vempala~\cite{LV06sim} and Cousins--Vempala~\cite{CV18}, ruling out the possibility that superquadratic complexity stems merely from poor initial rounding.
+ \item \emph{Uniformity of the constant.} The implicit constant $c_0>0$ in~\eqref{eq:thm1-bound} is universal and completely independent of $L$. Only the dimension threshold $D_0(L)$ and the polynomial facet-count degree $100(L+1)$ depend on $L$.
+ \item \emph{Regime comparison.} At fixed relative error $\varepsilon = \Theta(1)$, Theorem~\ref{thm:volume} yields $\Omega(D^{5/2}/\log^2 D)$ queries, refuting $\widetilde{O}(D^2)$ general volume estimation (and refuting $\widetilde{O}(D^2/\varepsilon^2)$ throughout the regime $\varepsilon \gg D^{-1/2}$). At constant error it matches, up to polylogarithmic factors, Zhang's quantum upper bound $\widetilde{O}(D^{5/2})$~\cite{Zhang26}. In the shrinking-error regime $\varepsilon \asymp D^{-1/2}$, the lower bound~\eqref{eq:thm1-bound} reaches $\widetilde{\Omega}(D^3)$. For fixed relative error, it leaves a gap up to the nearly cubic classical upper bound.
+\end{enumerate}
+\end{remark}
+
+Our second theorem revisits the cubic rounding lower bound of Liu, Peng, Stepin, and Tang~\cite{LPST26} within the exact same self-contained algebraic framework, clarifying the role of centering and extending the cubic barrier to uncentered second-moment estimation about the origin. For a convex body $K\subset\R^n$ and $X\sim\mathrm{Unif}(K)$, write
+\[
+ \mu_K = \E[X], \qquad \Sigma_K = \Cov(X) = \E[(X-\mu_K)(X-\mu_K)^\top], \qquad S_K = \E[XX^\top].
+\]
+
+\begin{theorem}[Cubic lower bounds for centering and uncentered second moments]\label{thm:rounding}
+Each of the following tasks for convex bodies $K\subset\R^n$ requires $\Omega(n^3/\log^2 n)$ worst-case expected membership queries to succeed with probability at least $2/3$:
+\begin{enumerate}
+ \item \emph{Isotropic rounding with centering:} return an invertible matrix $A\in\R^{n\times n}$ and a vector $z\in\R^n$ satisfying
+ \[
+  \frac{1}{2} I_n \preceq A \Sigma_K A^\top \preceq 2 I_n
+  \qquad\text{and}\qquad
+  \norm{A(\mu_K - z)} \le \frac{1}{2}.
+ \]
+ \item \emph{Uncentered second-moment approximation:} return a symmetric matrix $\widehat{S}\in\R^{n\times n}$ satisfying
+ \[
+  \frac{1}{2} S_K \preceq \widehat{S} \preceq 2 S_K.
+ \]
+\end{enumerate}
+The hard instances are polytopes with $O(n^{100})$ facets satisfying
+$(4\sqrt{n})^{-1}B_2^n \subseteq K \subseteq (2/\sqrt{180\log n})\,B_2^n$
+(in particular $R/r = O(\sqrt{n/\log n})$).
+\end{theorem}
+
+Task~1 recovers the lower-bound order of~\cite[Theorem~5.1]{LPST26} via a short elementary argument, while Task~2 shows that estimating the second moment matrix about the given origin carries the same cubic barrier. Notice that by itself this construction does not yield a cubic lower bound for estimating the centered covariance $\Sigma_K = S_K - \mu_K\mu_K^\top$ alone.
+
+Our third theorem turns from black-box oracle lower bounds to a canonical algorithmic paradigm for volume estimation: \emph{single-trajectory Gaussian annealed importance sampling (AIS)}~\cite{Neal01} driven by exact heat-bath hit-and-run~\cite{LV06corner,LV06sim} on the unit cube $K=[-1,1]^n$. Even when exact chord endpoints are available at zero query cost, a single annealed trajectory cannot bridge the cold Gaussian and uniform distributions in subcubic length.
+
+Specifically, on $K=[-1,1]^n$, define the quadratic energy $E(x)=\norm{x}^2$ and the truncated Gaussian family
+\[
+ \pi_\beta(dx) = Z_\beta^{-1} e^{-\beta E(x)/2}\ind_K(x)\,dx \qquad (\beta\ge 0),
+\]
+where $Z_\beta = \int_K e^{-\beta E(x)/2}\,dx$. A heat-bath hit-and-run step at precision $\beta\ge 0$ from $x\in K$ draws a fresh uniform unit direction $u\in S^{n-1}$ and resamples the next point along the chord $\{x+tu \in K\}$ with one-dimensional density proportional to $e^{-\beta E(x+tu)/2}$ with respect to arc length $t$. Fix arbitrary finite, nonnegative, deterministic precisions $\beta_1,\ldots,\beta_T \ge 0$ (with \emph{no monotonicity assumption}) and a cold endpoint $\kappa \ge 8$. We consider the two path laws (recording both states and directions) running in opposite orders:
+\begin{itemize}
+ \item Under $P$, draw $x_T\sim\pi_\kappa$, then apply heat-bath hit-and-run steps $i=T,T-1,\ldots,1$ from $x_i$ to $x_{i-1}$ at precisions $\beta_i$.
+ \item Under $Q$, draw $x_0\sim\pi_0$ (uniform on $[-1,1]^n$), then apply heat-bath hit-and-run steps $i=1,2,\ldots,T$ from $x_{i-1}$ to $x_i$ at the same respective precisions $\beta_i$.
+\end{itemize}
+The standard annealed importance sampling weight~\cite{Neal01} for estimating $Z_0/Z_\kappa$ under $P$ is
+\begin{equation}\label{eq:ais-weight}
+ W = \exp\!\left(\frac{\kappa E(x_T) + \sum_{i=1}^T \beta_i\big(E(x_{i-1}) - E(x_i)\big)}{2}\right),
+\end{equation}
+and its normalized version $Y = W/(Z_0/Z_\kappa)$ equals the exact Radon--Nikodym derivative $dQ/dP$ (proved in Section~\ref{sec:ais}), so in particular $\E_P[Y]=1$.
+
+\begin{theorem}[Cubic path-overlap obstruction for annealed hit-and-run]\label{thm:ais}
+Fix any constant $A>0$ and any cold precision $\kappa \ge 8$. There exist a constant $c_A>0$ and a threshold $n_0(A)$ such that for all dimensions $n\ge n_0(A)$, setting $\ell = \log n$, and for every integer $1\le T\le n^3$ and every deterministic schedule $\beta_1,\ldots,\beta_T \in [0,\infty)$, the path overlap $\alpha := \E_P[\min(1,Y)]$ satisfies
+\begin{equation}\label{eq:thm3-bound}
+ \alpha \;\le\; n^{-A} + (T+2)\exp\!\left(-\frac{c_A\, n^2}{\ell(n + T\ell^6/n)}\right).
+\end{equation}
+\end{theorem}
+
+\begin{corollary}[Threshold, variance, and coupled-path consequences]\label{cor:ais}
+Under the hypotheses of Theorem~\ref{thm:ais}:
+\begin{enumerate}
+ \item Achieving a constant probability of $W \ge \frac{1}{2}(Z_0/Z_\kappa)$ (or any fixed positive fraction of $Z_0/Z_\kappa$) requires $T = \Omega(n^3/\log^8 n)$ steps.
+ \item Whenever $\alpha \le 1/2$, the normalized importance weight satisfies $\Var_P(Y) \ge \frac{1}{4\alpha} - 1$.
+ \item If $T \le n^{3-\delta}$ for any fixed $\delta > 0$, then $\Pr_P(W \ge \frac{1}{2} Z_0/Z_\kappa) \le 2\alpha$ decays faster than every inverse polynomial in $n$. Consequently, any polynomial number of such paths---even arbitrarily coupled---still fails with high probability under an average or any convex combination of their importance weights.
+\end{enumerate}
+\end{corollary}
+
+Note that Theorem~\ref{thm:ais} analyzes a specific estimator family on a known body (the cube $[-1,1]^n$ itself has known volume $2^n$); it does not restrict arbitrary black-box volume algorithms, but explains precisely why reusing a single annealed hit-and-run trajectory hits a cubic barrier even with exact chord access.
+
+\subsection{Overview of proof techniques and relation to prior work}
+
+The key conceptual obstacle separating rounding lower bounds from volume lower bounds is the difference between \emph{learning a direction} and \emph{estimating a scalar}. In~\cite{LPST26}, shifting a Gaussian polar polytope by a single random vector $\lambda G$ moves the centroid in direction $-G$, which forces a centering algorithm to learn $G$, whereas rotational invariance implies that the expected volume depends only on $\norm{G}$ and is blind to the orientation of $G$.
+
+To overcome this obstacle in Theorem~\ref{thm:volume}, we introduce a \emph{two-block lift} in $\R^{n+1}$ (Section~\ref{sec:construction}): we draw two independent families of shifted Gaussian linear constraints $X_i = Z_i + \lambda G$ and $Y_i = W_i + \lambda H$, and define
+\[
+ K = \big\{(x,t)\in\R^{n+1} : h_X(x) \le 1+t,\; h_Y(x)\le 1-t\big\}.
+\]
+Integrating out the extra coordinate $t$ yields the exact identity $\vol_{n+1}(K) = \frac{2}{n+1}\vol_n(\{x : \frac{1}{2}(h_X(x)+h_Y(x))\le 1\})$, making $\vol_{n+1}(K)$ depend on the \emph{sum} $\xi = \lambda(G+H)/2$ of the two hidden vectors, while every membership query $(x,t)$ decomposes cleanly into two separate comparisons against $X$ and $Y$.
+
+In Section~\ref{sec:volume-stat}, we compute the exact angular expectation of the radial volume integral via a closed-form shifted ellipsoid volume formula, obtaining a strictly increasing function $F(\norm{\xi}^2)$ with an explicit logarithmic derivative lower bound, and prove tight second-moment concentration via bivariate Gaussian inclusion-exclusion and a positive mixed-derivative integral representation. Inverting $\log F$ maps any relative-error volume estimate into an accurate scalar estimate $\widehat{R}$ of $\norm{G+H}^2$ to additive error strictly less than $\sqrt{n}/8$.
+
+In Section~\ref{sec:transcript}, we replace the membership oracle by the stronger \emph{first-violating-row} oracle (adapted from~\cite[\S5]{LPST26}). For a fixed seed $\omega$, each transcript leaf restricts the rows to a Cartesian product of halfspace events, preserving two conditional independence properties: the $X$ and $Y$ blocks remain independent given $\Ttr = (\omega, \Tans)$, and all unshifted rows remain independent given $(G,H,\Ttr)$. Rather than invoking a log-Sobolev or Brascamp--Lieb inequality, we establish an elementary algebraic Gaussian regression identity,
+\[
+ C_J - I_n = \E\big[(J - m_J) B_J^\top \mid \Ttr\big] \qquad (J\in\{G,H\}),
+\]
+where $C_J = \Cov(J\mid\Ttr)$ and $B_J$ is the conditional mean of the scaled row sum. Combined with a sharp entropy bound on $\E[\norm{B_G}^2 + \norm{B_H}^2]$ (in which cross-row terms cancel identically by conditional independence) and a general positive semidefinite eigenvalue-clipping inequality $\tr(AB) \ge n - \tr(I_n-A)_+ - \tr(I_n-B)_+$, this forces $\E[\tr(C_G C_H)] \ge n/2$ whenever the query budget satisfies $q \le n/(32\lambda^2\log(N+1))$. Finally, a \emph{four-corner posterior coupling} draws $(G_1,G_2)$ and $(H_1,H_2)$ conditionally independently given $\Ttr$; all four pairs $(G_i,H_j,\Ttr)$ share the true joint law, while the alternating combination
+\[
+ \norm{G_1+H_1}^2 + \norm{G_2+H_2}^2 - \norm{G_1+H_2}^2 - \norm{G_2+H_1}^2 = 2(G_1-G_2)^\top(H_1-H_2)
+\]
+cancels the individual squared norms and exposes a bilinear fluctuation of order $\sqrt{n}$, defeating every estimator $\widehat{R}(\Ttr)$.
+
+The proof of Theorem~\ref{thm:rounding} (Section~\ref{sec:rounding}) applies the same single-block Gaussian polar polytope, ellipsoid mixture formulas, and algebraic regression identity directly to unit-vector recovery, yielding $\Omega(n^3/\log^2 n)$ in a few lines.
+
+The proof of Theorem~\ref{thm:ais} (Section~\ref{sec:ais}) tracks a scale-invariant sixth-moment potential $F_6(x) = (\sum_i x_i^6)/\max(1/8, E(x)/n)^3$ along the uniform-started trajectory $Q$ up to the first hitting time $\tau$ of the cold energy shell $\{E(x) \le n/4\}$. Because chords deep inside the cube can have length $\Theta(\sqrt{n/\log n})$, ordinary local Taylor expansions fail; an exact sum-of-squares binomial decomposition shows that every feasible chord step increases $F_6$ by a linear term plus at least $c_* t^2$ uniformly across the entire chord. Revealing the $O(\log n)$ coordinate signs nearest to the cube faces freezes the chord endpoints while leaving the remaining signs uniform, allowing a Fourier-smoothed Rademacher sign-correlation lemma to bound the linear drift bias. An exponential supermartingale bound then caps the total squared energy drops before $\tau$ at $O(\ell(n + T\ell^6/n))$. Comparing the restricted common part $\mathcal{R}$ of $P$ and $Q$ in forward and reverse order via a two-marginal relative-entropy chain rule and a one-sided antisymmetric Hellinger--KL inequality converts this squared-drop cap into the overlap bound~\eqref{eq:thm3-bound}.
+
+The entire paper is self-contained. The Gaussian polar construction, the use of first-violating rows, and the two-direction Gaussian-maximum comparison are adapted from Liu, Peng, Stepin, and Tang~\cite[\S5]{LPST26} (particularly Lemmas~5.2, 5.5, and~5.8 therein), and product-cell reductions for geometric oracles trace back to Rademacher and Vempala~\cite{RV08}. The two-block lift, the exact inverse-volume ellipsoid statistic, the algebraic Gaussian regression identity, the four-corner posterior coupling, and the sixth-moment reverse-KL obstruction for annealed hit-and-run are proved directly from first principles below.
+
+\section{Two-block polytope construction and geometric promise}\label{sec:construction}
+
+Fix $L>0$, let $D$ be sufficiently large, and write $n = D-1$. For any relative error parameter $\varepsilon\in [D^{-L}, 1/2]$, set
+\begin{equation}\label{eq:params}
+ M = \frac{n}{\varepsilon}, \qquad
+ N = \lceil M^{100}\rceil, \qquad
+ a = \sqrt{180\log M}, \qquad
+ b = \sqrt{202\log M}, \qquad
+ \lambda = 32 b \sqrt{\varepsilon}\, n^{-3/4}.
+\end{equation}
+Let $G, H, Z_1,\ldots,Z_N, W_1,\ldots,W_N$ be mutually independent standard Gaussian vectors in $\R^n$, each distributed as $\N(0, I_n)$. Define the shifted constraint vectors
+\[
+ X_i = Z_i + \lambda G, \qquad Y_i = W_i + \lambda H \qquad (i=1,\ldots,N),
+\]
+and the associated support functions $h_X(x) = \max_{1\le i\le N} X_i^\top x$ and $h_Y(x) = \max_{1\le i\le N} Y_i^\top x$ for $x\in\R^n$. We define the random polyhedron $K\subset\R^{n+1} = \R^D$ by
+\begin{equation}\label{eq:polytope}
+ K = \big\{(x,t)\in\R^{n+1} : h_X(x) \le 1+t,\quad h_Y(x) \le 1-t\big\}.
+\end{equation}
+Thus $K$ is defined by $2N$ linear inequalities: $X_i^\top x - t \le 1$ and $Y_i^\top x + t \le 1$ for $1\le i\le N$. In the information-theoretic analysis of Section~\ref{sec:transcript}, we draw all Gaussian vectors \emph{without conditioning}, because conditioning on a geometric event at the outset would destroy block independence. Instead, we show that the geometric promise and volume concentration hold with probability $1-o(1)$ under the unconditioned law.
+
+\begin{lemma}[Elementary Gaussian estimates]\label{lem:gauss-basic}
+Let $Z\sim\N(0,1)$ and $\Gamma\sim\N(0,I_n)$.
+\begin{enumerate}
+ \item For all $z\ge 0$, $\Pr(Z > z) \le e^{-z^2/2}$.
+ \item For all $z\ge 1$, $\Pr(Z > z) \ge c_{\mathrm{g}} z^{-1} e^{-z^2/2}$, where $c_{\mathrm{g}} = e^{-3/2}/\sqrt{2\pi}$.
+ \item For all $s < 1/2$, $\E[e^{s\norm{\Gamma}^2}] = (1-2s)^{-n/2}$. In particular,
+ \[
+  \Pr\big(\norm{\Gamma} > 2\sqrt{n}\big) \le \exp\!\left(-\Big(1 - \tfrac{1}{2}\log 2\Big)n\right).
+ \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For every $v\in\R$, completing the square in the Gaussian integral gives $\E[e^{vZ}] = e^{v^2/2}$. For any $z\ge 0$, Markov's inequality with $v=z$ yields
+\[
+ \Pr(Z > z) \le e^{-z^2}\E[e^{zZ}] = e^{-z^2/2},
+\]
+proving~(1). For $z\ge 1$, integrating the decreasing density $(2\pi)^{-1/2}e^{-u^2/2}$ over $[z, z+1/z]$ gives
+\[
+ \Pr(Z > z) \ge \frac{1}{\sqrt{2\pi}}\cdot\frac{1}{z}\exp\!\left(-\frac{(z+1/z)^2}{2}\right)
+ = \frac{1}{\sqrt{2\pi}z}\exp\!\left(-\frac{z^2}{2} - 1 - \frac{1}{2z^2}\right)
+ \ge \frac{e^{-3/2}}{\sqrt{2\pi}} z^{-1} e^{-z^2/2},
+\]
+proving~(2). For~(3), factorization across coordinates gives $\E[e^{s\norm{\Gamma}^2}] = (\E[e^{s Z^2}])^n = (1-2s)^{-n/2}$ for $s<1/2$. Applying Markov's inequality at $s=1/4$ gives
+\[
+ \Pr(\norm{\Gamma} > 2\sqrt{n}) \le e^{-n}\E[e^{\norm{\Gamma}^2/4}] = e^{-n} 2^{n/2} = \exp\!\left(-\Big(1 - \tfrac{1}{2}\log 2\Big)n\right).\qedhere
+\]
+\end{proof}
+
+\begin{lemma}[High-probability geometric promise]\label{lem:promise}
+Let $\mathcal{E}_{\mathrm{norm}}$ be the event that every vector among $G,H,Z_1,\ldots,Z_N,W_1,\ldots,W_N$ has Euclidean norm at most $2\sqrt{n}$, and let $\mathcal{E}_{\mathrm{sup}}$ be the event that
+\begin{equation}\label{eq:sup-lower}
+ \min_{\norm{u}=1}\max_{1\le i\le N} Z_i^\top u \;\ge\; a
+ \qquad\text{and}\qquad
+ \min_{\norm{u}=1}\max_{1\le i\le N} W_i^\top u \;\ge\; a.
+\end{equation}
+Then for fixed $L>0$ and $D\to\infty$ (uniformly over $\varepsilon\in[D^{-L},1/2]$),
+\[
+ \Pr(\mathcal{E}_{\mathrm{norm}} \cap \mathcal{E}_{\mathrm{sup}}) = 1 - o(1).
+\]
+Moreover, on $\mathcal{E}_{\mathrm{norm}} \cap \mathcal{E}_{\mathrm{sup}}$, for all sufficiently large $D\ge D_0(L)$, the polyhedron $K$ in~\eqref{eq:polytope} satisfies
+\[
+ \frac{1}{4\sqrt{n}}\,B_2^{n+1} \;\subseteq\; K \;\subseteq\; 2 B_2^{n+1},
+\]
+and both support functions satisfy $h_X(x)\ge \frac{a}{2}\norm{x}$ and $h_Y(x)\ge \frac{a}{2}\norm{x}$ for all $x\in\R^n$.
+\end{lemma}
+
+\begin{proof}
+Since $\varepsilon \ge D^{-L}$, we have $M = n/\varepsilon \le D^{L+1}$ and $N = \lceil M^{100}\rceil \le D^{100(L+1)} + 1$, which is polynomial in $n$. By Lemma~\ref{lem:gauss-basic}(3) and a union bound over the $2N+2$ vectors,
+\[
+ \Pr(\mathcal{E}_{\mathrm{norm}}^c) \le (2N+2)\exp\!\left(-\Big(1-\tfrac{1}{2}\log 2\Big)n\right) = o(1)
+\]
+as $n\to\infty$ (for fixed $L$).
+
+To establish~\eqref{eq:sup-lower}, let $\mathcal{N}\subset S^{n-1}$ be a maximal $(4\sqrt{n})^{-1}$-separated subset of the unit sphere. By maximality, every $u\in S^{n-1}$ lies within Euclidean distance $(4\sqrt{n})^{-1}$ of some $v\in\mathcal{N}$. Moreover, the open Euclidean balls of radius $(8\sqrt{n})^{-1}$ centered at points of $\mathcal{N}$ are pairwise disjoint and contained in $(1 + (8\sqrt{n})^{-1})B_2^n$, so volume comparison gives
+\[
+ |\mathcal{N}| \le \left(\frac{1 + (8\sqrt{n})^{-1}}{(8\sqrt{n})^{-1}}\right)^n = (1 + 8\sqrt{n})^n.
+\]
+For any fixed $v\in\mathcal{N}$, the projections $Z_1^\top v,\ldots,Z_N^\top v$ are i.i.d.\ standard normals. Using $1-p \le e^{-p}$ and Lemma~\ref{lem:gauss-basic}(2) at $a+1 = \sqrt{180\log M} + 1$, we have $(a+1)^2/2 = 90\log M + \sqrt{180\log M} + \frac{1}{2}$, so
+\[
+ N\Pr(Z > a+1) \ge c_{\mathrm{g}} M^{100}(a+1)^{-1} M^{-90} e^{-\sqrt{180\log M} - 1/2} = M^{10 - o(1)},
+\]
+and hence
+\[
+ \Pr\!\left(\max_{1\le i\le N} Z_i^\top v < a+1\right)
+ \le \exp\big(-N\Pr(Z>a+1)\big) \le \exp\big(-M^{10 - o(1)}\big).
+\]
+Because $M = n/\varepsilon \ge 2n$, a union bound over $\mathcal{N}$ and both families ($Z$ and $W$) gives failure probability at most $2(1+8\sqrt{n})^n \exp(-M^{10-o(1)}) = o(1)$. On the intersection of this net event with $\mathcal{E}_{\mathrm{norm}}$, every $u\in S^{n-1}$ admits $v\in\mathcal{N}$ with $\norm{u-v}\le (4\sqrt{n})^{-1}$, so for all $i$,
+\[
+ |Z_i^\top u - Z_i^\top v| \le \norm{Z_i}\norm{u-v} \le (2\sqrt{n})(4\sqrt{n})^{-1} = \frac{1}{2},
+\]
+and therefore $\max_i Z_i^\top u \ge (a+1) - \frac{1}{2} > a$ (and identically for $W$). Thus $\Pr(\mathcal{E}_{\mathrm{norm}}\cap\mathcal{E}_{\mathrm{sup}}) = 1-o(1)$.
+
+Now assume $\mathcal{E}_{\mathrm{norm}}\cap\mathcal{E}_{\mathrm{sup}}$ holds. The shifts satisfy
+\begin{equation}\label{eq:shift-norm}
+ \max\big(\norm{\lambda G},\, \norm{\lambda H}\big)
+ \le 2\lambda\sqrt{n}
+ = 64 b\sqrt{\varepsilon}\, n^{-1/4}
+ \le 64\sqrt{101(L+1)\log D}\, n^{-1/4} = o(1) = o(a).
+\end{equation}
+For $D\ge D_0(L)$, each row vector $(X_i, -1)$ and $(Y_i, +1)$ of~\eqref{eq:polytope} has Euclidean norm $\sqrt{\norm{X_i}^2 + 1} \le \sqrt{(2\sqrt{n} + o(1))^2 + 1} \le 4\sqrt{n}$. Consequently, whenever $\norm{(x,t)} \le (4\sqrt{n})^{-1}$, Cauchy--Schwarz yields $X_i^\top x - t \le 1$ and $Y_i^\top x + t \le 1$ for all $i$, proving $(4\sqrt{n})^{-1}B_2^{n+1} \subseteq K$.
+
+For the outer inclusion, by~\eqref{eq:sup-lower} and~\eqref{eq:shift-norm}, for every $x\in\R^n$ and $D\ge D_0(L)$,
+\[
+ h_X(x) = \max_{1\le i\le N}(Z_i^\top x + \lambda G^\top x) \ge (a - \norm{\lambda G})\norm{x} \ge \frac{a}{2}\norm{x},
+\]
+and similarly $h_Y(x)\ge \frac{a}{2}\norm{x}$. In particular, $h_X(x)\ge 0$ and $h_Y(x)\ge 0$. If $(x,t)\in K$, then $1+t \ge h_X(x) \ge 0$ and $1-t \ge h_Y(x) \ge 0$, whence $|t|\le 1$, and summing the two inequalities gives $a\norm{x} \le h_X(x) + h_Y(x) \le 2$, so $\norm{x} \le 2/a$. Hence $\norm{(x,t)} = \sqrt{\norm{x}^2 + t^2} \le \sqrt{4/a^2 + 1} \le 2$ for large $D$, proving $K\subseteq 2 B_2^{n+1}$.
+\end{proof}
+
+We now integrate out the extra coordinate $t$ to express $\vol_{n+1}(K)$ directly in terms of the average support function $h(x) = \frac{1}{2}(h_X(x) + h_Y(x))$ and its unit sublevel set $B_h = \{x\in\R^n : h(x)\le 1\}$.
+
+\begin{lemma}[Two-block volume identity]\label{lem:extra-coord}
+On the event $\mathcal{E}_{\mathrm{norm}}\cap\mathcal{E}_{\mathrm{sup}}$ of Lemma~\ref{lem:promise} (so that $h_X(x), h_Y(x)\ge 0$ and hence $h(x)\ge 0$ for all $x\in\R^n$),
+\begin{equation}\label{eq:extra-coord}
+ \vol_{n+1}(K) = 2\int_0^1 \vol_n\big(\{x\in\R^n : h(x)\le y\}\big)\,dy
+ = \frac{2}{n+1}\,\vol_n(B_h).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Fix $x\in\R^n$. By~\eqref{eq:polytope}, a scalar $t\in\R$ satisfies $(x,t)\in K$ if and only if $h_X(x) - 1 \le t \le 1 - h_Y(x)$. This interval has length
+\[
+ \big((1 - h_Y(x)) - (h_X(x) - 1)\big)_+ = 2\big(1 - h(x)\big)_+.
+\]
+Because $h(x)\ge 0$ everywhere on $\mathcal{E}_{\mathrm{norm}}\cap\mathcal{E}_{\mathrm{sup}}$, we have $(1 - h(x))_+ = \int_0^1 \ind_{\{h(x)\le y\}}\,dy$. Applying Fubini--Tonelli yields
+\[
+ \vol_{n+1}(K) = \int_{\R^n} 2(1 - h(x))_+\,dx
+ = 2\int_0^1 \vol_n\big(\{x\in\R^n : h(x)\le y\}\big)\,dy.
+\]
+Since $h$ is positively homogeneous of degree $1$, $\{x : h(x)\le y\} = y B_h$ has volume $y^n\vol_n(B_h)$ for every $y>0$. Integrating $2\int_0^1 y^n\,dy = \frac{2}{n+1}$ gives~\eqref{eq:extra-coord}.
+\end{proof}
+
+Lemma~\ref{lem:extra-coord} is what eliminates any need for an oracle returning exact support-function values: the single extra coordinate $t$ folds the average gauge $h = (h_X+h_Y)/2$ directly into the volume of $K$.
+
+\section{Volume concentration and the inverse squared-norm statistic}\label{sec:volume-stat}
+
+Let $\sigma$ denote the uniform probability measure on the unit sphere $S^{n-1}$, and let $v_n = \vol_n(B_2^n)$ be the volume of the $n$-dimensional Euclidean unit ball. To analyze the volume unconditionally (even when~\eqref{eq:sup-lower} fails), we clip the two \emph{unshifted} maxima from below at $a$: for $u\in S^{n-1}$, define
+\begin{gather*}
+ \Lambda_X(u) = \max\!\left(a,\, \max_{1\le i\le N} Z_i^\top u\right), \qquad
+ \Lambda_Y(u) = \max\!\left(a,\, \max_{1\le i\le N} W_i^\top u\right), \\
+ \Lambda(u) = \frac{\Lambda_X(u) + \Lambda_Y(u)}{2},
+\end{gather*}
+and set the combined shift vector
+\[
+ \xi = \frac{\lambda(G+H)}{2}.
+\]
+Throughout Sections~\ref{sec:ellipsoid} and~\ref{sec:concentration}, we condition on (i.e., fix) arbitrary vectors $G, H\in\R^n$ satisfying $\norm{G}, \norm{H}\le 2\sqrt{n}$. Then $r := \norm{\xi} \le 2\lambda\sqrt{n} = o(a)$ uniformly by~\eqref{eq:shift-norm}, so $\Lambda(u) + \xi^\top u \ge a - r > 0$ for every $u\in S^{n-1}$ and large $D$. Define the clipped radial integral
+\begin{equation}\label{eq:I-xi}
+ I_\xi = \int_{S^{n-1}} \big(\Lambda(u) + \xi^\top u\big)^{-n}\,d\sigma(u).
+\end{equation}
+On $\mathcal{E}_{\mathrm{norm}}\cap\mathcal{E}_{\mathrm{sup}}$, clipping is inactive everywhere on $S^{n-1}$, so $h(u) = \Lambda(u) + \xi^\top u > 0$, polar integration yields $\vol_n(B_h) = v_n I_\xi$, and Lemma~\ref{lem:extra-coord} gives
+\begin{equation}\label{eq:vol-Ixi}
+ \vol_{n+1}(K) = \frac{2 v_n}{n+1}\, I_\xi.
+\end{equation}
+
+\subsection{Exact angular average and sensitivity to the squared norm}\label{sec:ellipsoid}
+
+By rotational invariance of the standard Gaussian vectors $Z_i, W_i$, the marginal distribution of $\Lambda(u)$ does not depend on $u\in S^{n-1}$. Let $\Lambda_0$ be a real-valued random variable with this common law (equivalently, $\Lambda_0 = \frac{1}{2}(\max(a, \max_{i=1}^N g_i) + \max(a, \max_{i=1}^N g'_i))$ for i.i.d.\ standard normals $g_i, g'_i$).
+
+\begin{lemma}[Exact angular average and log-derivative bound]\label{lem:angular-avg}
+For fixed $G, H$ with $\norm{G}, \norm{H}\le 2\sqrt{n}$, let $s = \norm{\xi}^2 < a^2$. Taking expectation over the unshifted rows $(Z_i, W_i)$ gives
+\begin{equation}\label{eq:F-def}
+ \E[I_\xi] = F(s), \qquad\text{where}\qquad
+ F(s) := \E\!\left[\Lambda_0^{-n}\left(1 - \frac{s}{\Lambda_0^2}\right)^{-(n+1)/2}\right].
+\end{equation}
+Moreover, for all $0\le s < a^2$ and sufficiently large $n$,
+\begin{equation}\label{eq:logF-deriv}
+ (\log F)'(s) = \frac{n+1}{2}\,\E_s\!\left[\frac{1}{\Lambda_0^2 - s}\right] \;\ge\; \frac{n+1}{4 b^2},
+\end{equation}
+where $\E_s$ denotes expectation under the tilted probability measure proportional to $\Lambda_0^{-n}(1 - s/\Lambda_0^2)^{-(n+1)/2}$.
+\end{lemma}
+
+\begin{proof}
+Fix any scalar $z \ge a$ and put $w = \xi/z$, so $\norm{w} = \sqrt{s}/z < 1$. Consider the set $E_w = \{y\in\R^n : \norm{y} + w^\top y \le 1\}$ and the positive definite matrix $B = I_n - ww^\top$. We claim that
+\begin{equation}\label{eq:ellipsoid-eq}
+ E_w = \left\{y\in\R^n : (y + B^{-1}w)^\top B (y + B^{-1}w) \le \frac{1}{1 - \norm{w}^2}\right\}.
+\end{equation}
+Indeed, if $y\in E_w$, then $1 - w^\top y \ge \norm{y} \ge 0$, so squaring gives $\norm{y}^2 \le (1 - w^\top y)^2$, i.e., $y^\top B y + 2 w^\top y \le 1$. Conversely, suppose $y^\top B y + 2 w^\top y \le 1$, so $\norm{y}^2 \le (1 - w^\top y)^2$. If $1 - w^\top y < 0$, then Cauchy--Schwarz and $\norm{w}<1$ would imply $1 < w^\top y \le \norm{w}\norm{y} < \norm{y}$, whence $0 < w^\top y - 1 < \norm{y} - 1 < \norm{y}$ and $(1 - w^\top y)^2 < \norm{y}^2$, a contradiction. Thus squaring introduces no spurious points, and $E_w = \{y : y^\top B y + 2w^\top y \le 1\}$. Because $Bw = (1-\norm{w}^2)w$, we have $B^{-1}w = (1-\norm{w}^2)^{-1}w$ and $w^\top B^{-1}w = \norm{w}^2/(1-\norm{w}^2)$. Completing the square yields~\eqref{eq:ellipsoid-eq}.
+
+The eigenvalues of $B$ are $1-\norm{w}^2$ (multiplicity $1$) and $1$ (multiplicity $n-1$), so $\det B = 1-\norm{w}^2$. Therefore, the ellipsoid~\eqref{eq:ellipsoid-eq} has volume
+\[
+ \vol_n(E_w) = v_n\left(\frac{1}{1-\norm{w}^2}\right)^{n/2} (\det B)^{-1/2} = v_n (1-\norm{w}^2)^{-(n+1)/2}.
+\]
+Rescaling by $y = z x$ shows that $\{x\in\R^n : z\norm{x} + \xi^\top x \le 1\}$ has volume $v_n z^{-n}(1 - s/z^2)^{-(n+1)/2}$. On the other hand, evaluating the same volume in polar coordinates $x = \tau u$ ($u\in S^{n-1}$) gives $v_n \int_{S^{n-1}} (z + \xi^\top u)^{-n}\,d\sigma(u)$. Hence, for every $z\ge a$,
+\begin{equation}\label{eq:sphere-ellipsoid}
+ \int_{S^{n-1}} (z + \xi^\top u)^{-n}\,d\sigma(u) = z^{-n}\left(1 - \frac{s}{z^2}\right)^{-(n+1)/2}.
+\end{equation}
+Taking expectation in~\eqref{eq:I-xi}, applying Tonelli's theorem, using the distributional identity $\Lambda(u)\stackrel{d}{=}\Lambda_0$ at each fixed $u$, and integrating over $u\in S^{n-1}$ via~\eqref{eq:sphere-ellipsoid} yields~\eqref{eq:F-def}.
+
+For~\eqref{eq:logF-deriv}, since $\Lambda_0 \ge a$, on any compact subinterval of $[0, a^2)$ both the integrand $\phi_s(\Lambda_0) := \Lambda_0^{-n}(1 - s/\Lambda_0^2)^{-(n+1)/2}$ and its derivative with respect to $s$,
+\[
+ \frac{\partial}{\partial s}\phi_s(z) = \frac{n+1}{2}\,\frac{1}{z^2 - s}\,\phi_s(z),
+\]
+are uniformly bounded. Dominated convergence therefore permits differentiation under the expectation, giving the identity in~\eqref{eq:logF-deriv}. To lower bound the tilted expectation, note that for fixed $s\in [0, a^2)$ and $z\ge a$,
+\[
+ \frac{\partial}{\partial z}\log \phi_s(z) = -\frac{n}{z} - \frac{(n+1)s}{z(z^2-s)} < 0,
+\]
+so $\phi_s(z)$ is strictly decreasing in $z$. Comparing conditional expectations on $\{\Lambda_0 \le b\}$ and $\{\Lambda_0 > b\}$ shows that tilting by a decreasing positive weight can only increase the probability of $\{\Lambda_0 \le b\}$:
+\[
+ \Pr_s(\Lambda_0 \le b) \ge \Pr(\Lambda_0 \le b).
+\]
+Under the unweighted law, $\Lambda_0 > b$ implies that at least one of the $2N$ standard normal variables exceeds $b$. By Lemma~\ref{lem:gauss-basic}(1) and~\eqref{eq:params}, since $b^2/2 = 101\log M$ and $N = \lceil M^{100}\rceil \le 2 M^{100}$,
+\[
+ \Pr(\Lambda_0 > b) \le 2N e^{-b^2/2} \le 4 M^{100} M^{-101} = \frac{4}{M}.
+\]
+Thus $\Pr_s(\Lambda_0 \le b) \ge 1 - 4/M \ge 1/2$ for large $n$. On the event $\{\Lambda_0 \le b\}$, we have $(\Lambda_0^2 - s)^{-1} \ge b^{-2}$, and therefore $(\log F)'(s) \ge \frac{n+1}{2}\cdot\frac{1}{2}\cdot\frac{1}{b^2} = \frac{n+1}{4b^2}$.
+\end{proof}
+
+\subsection{Second-moment concentration of the radial integral}\label{sec:concentration}
+
+Here and throughout the rest of the paper, $C, c > 0$ denote absolute constants that may change from line to line.
+
+\begin{lemma}[Variance bound for $I_\xi$]\label{lem:variance}
+Uniformly over all fixed $G, H\in\R^n$ with $\norm{G}, \norm{H}\le 2\sqrt{n}$ and all sufficiently large $D\ge D_0(L)$, with $s = \norm{\xi}^2$,
+\begin{equation}\label{eq:var-Ixi}
+ \frac{\Var(I_\xi)}{F(s)^2} \;\le\; C M^{-20} + e^{-cn}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write $A_u = (\Lambda(u) + \xi^\top u)^{-n}$ and $m_u = \E[A_u]$, so $I_\xi = \int_{S^{n-1}} A_u\,d\sigma(u)$, $F(s) = \int_{S^{n-1}} m_u\,d\sigma(u)$, and
+\[
+ \Var(I_\xi) = \iint_{S^{n-1}\times S^{n-1}} \Cov(A_u, A_v)\,d\sigma(u)\,d\sigma(v).
+\]
+We split the double integral into nearly orthogonal pairs ($|u^\top v|\le 1/2$) and aligned pairs ($|u^\top v| > 1/2$).
+
+\smallskip\noindent\emph{Case 1: $|u^\top v|\le 1/2$.}
+Let $\Phi$ denote the standard normal cumulative distribution function. For a single row $Z_i$, the projections $Z = Z_i^\top u$ and $Z' = Z_i^\top v$ are jointly standard normal with correlation $u^\top v \in [-1/2, 1/2]$. For any $z, z' \ge a$, inclusion--exclusion gives
+\begin{align*}
+ \big|\Pr(Z\le z, Z'\le z') - \Phi(z)\Phi(z')\big|
+ &= \big|\Pr(Z > z, Z' > z') - \Pr(Z > z)\Pr(Z' > z')\big| \\
+ &\le \Pr(Z > a, Z' > a) + \Pr(Z > a)^2 \\
+ &\le \Pr(Z + Z' > 2a) + \Pr(Z > a)^2.
+\end{align*}
+Since $\Var(Z + Z') = 2 + 2u^\top v \le 3$, Lemma~\ref{lem:gauss-basic}(1) gives
+\[
+ \Pr(Z + Z' > 2a) + \Pr(Z > a)^2 \le \exp\!\left(-\frac{(2a)^2}{6}\right) + \exp(-a^2)
+ = M^{-120} + M^{-180} \le 2 M^{-120}.
+\]
+Because $z, z' \ge a > 0$, we have $\Phi(z)\Phi(z') \ge \Phi(0)^2 = 1/4$, so $\Pr(Z\le z, Z'\le z') = \Phi(z)\Phi(z')(1 + \eta)$ with $|\eta| \le 8 M^{-120}$. Using the elementary bound $|(1+\eta)^N - 1| \le \sum_{k=1}^N \binom{N}{k}|\eta|^k \le \sum_{k=1}^\infty \frac{(N|\eta|)^k}{k!} \le 2 N |\eta|$ whenever $N|\eta| \le 1/2$, and noting $N|\eta| \le 16 M^{-20} \le 1/2$ for large $n$, we obtain
+\begin{align*}
+ \Pr\big(\Lambda_X(u)\le z,\, \Lambda_X(v)\le z'\big)
+ &= \Pr(Z\le z, Z'\le z')^N \\
+ &= \big(1 + O(M^{-20})\big)\Pr(\Lambda_X(u)\le z)\Pr(\Lambda_X(v)\le z')
+\end{align*}
+uniformly for all $z, z'\ge a$. By independence of the $Z$ and $W$ families, the same relative $1 + O(M^{-20})$ comparison holds for the joint four-inequality cumulative probability
+\[
+ \Pr\big(\Lambda_X(u)\le z_1,\, \Lambda_Y(u)\le w_1,\, \Lambda_X(v)\le z_2,\, \Lambda_Y(v)\le w_2\big)
+\]
+versus the product of its $u$-marginal and $v$-marginal, uniformly for all $z_1, w_1, z_2, w_2 \ge a$.
+
+To transfer this cumulative comparison to the smooth decreasing integrands $A_u, A_v$, observe that for every $z, w \ge a$ and $|\zeta|\le r < a$, the function $f_\zeta(z,w) = ((z+w)/2 + \zeta)^{-n}$ satisfies the exact positive mixed-derivative representation
+\begin{equation}\label{eq:mixed-deriv}
+ f_\zeta(z, w) = \int_z^\infty\!\!\int_w^\infty \frac{n(n+1)}{4}\left(\frac{y+y'}{2} + \zeta\right)^{-n-2}\,dy'\,dy
+ = \int_a^\infty\!\!\int_a^\infty \ind_{\{z\le y,\, w\le y'\}}\, K_\zeta(y, y')\,dy'\,dy,
+\end{equation}
+where $K_\zeta(y, y') := \frac{n(n+1)}{4}((y+y')/2 + \zeta)^{-n-2} > 0$. Substituting $A_u = f_{\xi^\top u}(\Lambda_X(u), \Lambda_Y(u))$ and $A_v = f_{\xi^\top v}(\Lambda_X(v), \Lambda_Y(v))$ into~\eqref{eq:mixed-deriv} and applying Fubini--Tonelli together with the four-inequality cumulative comparison yields
+\[
+ |\Cov(A_u, A_v)| \le C M^{-20} m_u m_v \qquad \text{whenever } |u^\top v| \le 1/2.
+\]
+Integrating over all such pairs $(u,v)$ contributes at most $C M^{-20}\iint m_u m_v\,d\sigma(u)\,d\sigma(v) = C M^{-20} F(s)^2$.
+
+\smallskip\noindent\emph{Case 2: $|u^\top v| > 1/2$.}
+By rotational invariance, fix $u = e_1$ and write $v = \Gamma/\norm{\Gamma}$ for $\Gamma = (\Gamma_1,\ldots,\Gamma_n)\sim\N(0,I_n)$. Then $|u^\top v| > 1/2$ is equivalent to $3\Gamma_1^2 > S_\perp := \sum_{j=2}^n \Gamma_j^2$, i.e., $|\Gamma_1| > \sqrt{S_\perp/3}$. Conditioning on $S_\perp$ and applying Lemma~\ref{lem:gauss-basic}(1) (valid for \emph{all} $z = \sqrt{S_\perp/3} \ge 0$) together with Lemma~\ref{lem:gauss-basic}(3) at $s = -1/6$ yields
+\[
+ \Pr(|u^\top v| > 1/2)
+ \le 2\,\E\!\left[\exp\!\left(-\frac{S_\perp}{6}\right)\right]
+ = 2\left(1 + \frac{1}{3}\right)^{-(n-1)/2}
+ = 2\left(\frac{3}{4}\right)^{(n-1)/2}.
+\]
+For every $u\in S^{n-1}$, we have the pointwise upper bound $A_u \le (a-r)^{-n}$, while on the event $\{\Lambda(u)\le b\}$ (which has probability at least $1 - 4/M \ge 1/2$), $A_u \ge (b+r)^{-n}$, giving $m_u \ge \frac{1}{2}(b+r)^{-n}$ and hence $F(s) \ge \frac{1}{2}(b+r)^{-n}$. Since $\Cov(A_u, A_v) \le \E[A_u A_v] \le (a-r)^{-2n}$, the exceptional pairs contribute to $\Var(I_\xi)/F(s)^2$ at most
+\[
+ \frac{2(3/4)^{(n-1)/2}\,(a-r)^{-2n}}{\frac{1}{4}(b+r)^{-2n}}
+ = 8\left(\frac{3}{4}\right)^{(n-1)/2}\left(\frac{b+r}{a-r}\right)^{2n}.
+\]
+Because $r/a = o(1)$, we have $\log((b+r)/(a-r)) = \frac{1}{2}\log(202/180) + o(1)$, and
+\[
+ \log\!\left(\frac{202}{180}\right) \approx 0.11530 \;<\; \frac{1}{2}\log\!\left(\frac{4}{3}\right) \approx 0.14384.
+\]
+Hence the exceptional-pair contribution is at most $e^{-cn}$ for an absolute constant $c>0$ and all sufficiently large $D$. Combining Cases~1 and~2 proves~\eqref{eq:var-Ixi}.
+\end{proof}
+
+\subsection{Accuracy of the inverse squared-norm statistic}\label{sec:inverse-stat}
+
+Define the target squared norm $R := \norm{G+H}^2$, so that $\norm{\xi}^2 = \lambda^2 R / 4$. On $\mathcal{E}_{\mathrm{norm}}$, we have $R \in [0, 16n]$.
+
+\begin{proposition}[Volume-to-norm reduction]\label{prop:inverse}
+Let $f(z) := \log F(\lambda^2 z/4)$ for $z\in [0, 16n]$. Then $f$ is strictly increasing on $[0, 16n]$ with $f'(z) \ge 64\varepsilon/\sqrt{n}$. Given any candidate volume estimate $\widehat{V}$, define the measurable inverse statistic $\widehat{R} = \Psi(\widehat{V}) \in [0, 16n]$ as follows: if $\widehat{V} > 0$, project $\log\big(\frac{n+1}{2v_n}\widehat{V}\big)$ onto the closed interval $f([0, 16n])$ and apply $f^{-1}$; otherwise set $\widehat{R} = 0$.
+
+Then, under the unconditioned Gaussian draw, there is an event $\mathcal{E}_{\mathrm{vol}} \subseteq \mathcal{E}_{\mathrm{norm}}\cap\mathcal{E}_{\mathrm{sup}}$ of probability $1-o(1)$ on which
+\begin{equation}\label{eq:vol-conc}
+ \left|\frac{\vol_{n+1}(K)}{\frac{2v_n}{n+1}\,F(\lambda^2 R/4)} - 1\right| \le \frac{\varepsilon}{2},
+\end{equation}
+and on $\mathcal{E}_{\mathrm{vol}}$, any estimate $\widehat{V}$ satisfying $|\widehat{V}/\vol_{n+1}(K) - 1| \le \varepsilon$ yields
+\begin{equation}\label{eq:R-acc}
+ |\widehat{R} - R| \le \frac{3}{64}\sqrt{n} < \frac{\sqrt{n}}{8}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+For every $z\in [0, 16n]$, we have $\lambda^2 z / 4 \le 4\lambda^2 n = o(a^2)$. By Lemma~\ref{lem:angular-avg} and~\eqref{eq:params},
+\[
+ f'(z) = \frac{\lambda^2}{4}\,(\log F)'\!\left(\frac{\lambda^2 z}{4}\right)
+ \ge \frac{(n+1)\lambda^2}{16 b^2}
+ = \frac{(n+1)\cdot 1024 b^2 \varepsilon\, n^{-3/2}}{16 b^2}
+ \ge \frac{64\varepsilon}{\sqrt{n}}.
+\]
+In particular, $f$ is strictly increasing and continuously invertible on $[0, 16n]$, so $\Psi$ is a well-defined measurable function carrying zero query cost.
+
+Conditioned on any $G, H$ satisfying $\norm{G}, \norm{H}\le 2\sqrt{n}$, Chebyshev's inequality and Lemma~\ref{lem:variance} give
+\[
+ \Pr\!\left(\left|\frac{I_\xi}{F(\lambda^2 R/4)} - 1\right| > \frac{\varepsilon}{2} \,\middle|\, G, H\right)
+ \le \frac{4}{\varepsilon^2}\left(C M^{-20} + e^{-cn}\right).
+\]
+Since $M^{-20}/\varepsilon^2 = \varepsilon^{18} n^{-20} \le n^{-20} = o(1)$ and $e^{-cn}/\varepsilon^2 \le D^{2L} e^{-cn} = o(1)$ for fixed $L$, averaging over $(G,H)$ and intersecting with $\mathcal{E}_{\mathrm{norm}}\cap\mathcal{E}_{\mathrm{sup}}$ (where~\eqref{eq:vol-Ixi} holds) produces an event $\mathcal{E}_{\mathrm{vol}}$ of probability $1-o(1)$ on which~\eqref{eq:vol-conc} holds.
+
+Finally, suppose $\mathcal{E}_{\mathrm{vol}}$ holds and $|\widehat{V}/\vol_{n+1}(K) - 1| \le \varepsilon$. Note that $|\log(1+x)| \le 2|x|$ for all $|x|\le 1/2$. Since $\varepsilon\le 1/2$, we have
+\[
+ \left|\log\frac{\widehat{V}}{\vol_{n+1}(K)}\right| \le 2\varepsilon
+ \qquad\text{and}\qquad
+ \left|\log\frac{\vol_{n+1}(K)}{\frac{2v_n}{n+1}F(\lambda^2 R/4)}\right| \le 2\cdot\frac{\varepsilon}{2} = \varepsilon,
+\]
+so $\big|\log\big(\frac{n+1}{2v_n}\widehat{V}\big) - f(R)\big| \le 3\varepsilon$. Because $f(R)\in f([0, 16n])$, projecting onto the convex interval $f([0, 16n])$ can only decrease the distance to $f(R)$, whence $|f(\widehat{R}) - f(R)| \le 3\varepsilon$. By the mean value theorem and $f'\ge 64\varepsilon/\sqrt{n}$,
+\[
+ |\widehat{R} - R| \le \frac{3\varepsilon}{64\varepsilon/\sqrt{n}} = \frac{3}{64}\sqrt{n} < \frac{\sqrt{n}}{8}.\qedhere
+\]
+\end{proof}
+
+\section{Transcript conditioning, posterior covariance, and proof of Theorem~\ref{thm:volume}}\label{sec:transcript}
+
+To lower bound the query complexity of estimating $R = \norm{G+H}^2$, we strengthen the membership oracle to a \emph{first-violating-row} oracle (as in~\cite[\S5]{LPST26}). Upon receiving a query $(x, t)\in\R^{n+1}$, the strengthened oracle returns a pair $(a, b)\in \{0,1,\ldots,N\}^2$, where:
+\begin{itemize}
+ \item $a$ is the least index $i\in\{1,\ldots,N\}$ such that $X_i^\top x > 1+t$, or $a=0$ if no such index exists;
+ \item independently, $b$ is the least index $j\in\{1,\ldots,N\}$ such that $Y_j^\top x > 1-t$, or $b=0$ if no such index exists.
+\end{itemize}
+Because $(x,t)\in K$ if and only if $(a,b) = (0,0)$, this oracle strictly reveals at least as much information as a membership oracle, so any lower bound for adaptive policies interacting with the strengthened oracle implies the same lower bound for membership queries.
+
+Consider any randomized adaptive policy making at most $q$ queries (padding with dummy queries after termination so every execution has exact length $q$). Let $\omega$ denote the algorithm's private random seed, independent of $(G,H,\{Z_i\},\{W_i\})$, and let $\Tans \in (\{0,1,\ldots,N\}^2)^q$ be the sequence of $q$ oracle answer pairs. Write the full observable transcript as
+\[
+ \Ttr = (\omega, \Tans).
+\]
+Notice that any measurable estimator $\widehat{R}$ produced by the algorithm is a measurable function of $\Ttr$.
+
+\begin{lemma}[Product leaf structure and conditional independence]\label{lem:cond-indep}
+Under the unconditioned Gaussian law:
+\begin{enumerate}
+ \item Conditioned on $\Ttr = (\omega, \Tans)$, the full $X$-block $(G, Z_1,\ldots,Z_N)$ is independent of the full $Y$-block $(H, W_1,\ldots,W_N)$.
+ \item Conditioned on $(G, H, \Ttr)$, all $2N$ unshifted row vectors $Z_1,\ldots,Z_N, W_1,\ldots,W_N$ are mutually independent.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Fix any realization of the private seed $\omega$ and any answer sequence
+$t_{\mathrm{ans}} = ((a_1,b_1),\ldots,(a_q,b_q)) \in (\{0,\ldots,N\}^2)^q$.
+Because the policy is deterministic once $\omega$ is fixed, each query $(x_s, \tau_s)$ ($1\le s\le q$) is uniquely determined by $\omega$ and the prefix $((a_1,b_1),\ldots,(a_{s-1},b_{s-1}))$. At step $s$, receiving $a_s > 0$ is equivalent to the conjunction of row events
+\[
+ \big\{X_i^\top x_s \le 1+\tau_s \text{ for all } 1\le i < a_s\big\} \;\cap\; \big\{X_{a_s}^\top x_s > 1+\tau_s\big\},
+\]
+leaving rows $i > a_s$ unconstrained, while $a_s = 0$ imposes $X_i^\top x_s \le 1+\tau_s$ for all $1\le i\le N$; the analogous characterization holds for $b_s$ and the $Y$-rows. Intersecting over $s=1,\ldots,q$, the event $\{\Tans = t_{\mathrm{ans}}\}$ (at fixed $\omega$) is a Cartesian product
+\[
+ \{\Tans = t_{\mathrm{ans}}\}
+ = \left(\prod_{i=1}^N \big\{X_i \in A_i(\omega, t_{\mathrm{ans}})\big\}\right)
+   \times
+   \left(\prod_{j=1}^N \big\{Y_j \in B_j(\omega, t_{\mathrm{ans}})\big\}\right)
+\]
+for Borel polyhedral regions $A_i(\omega, t_{\mathrm{ans}}), B_j(\omega, t_{\mathrm{ans}}) \subseteq \R^n$. Since $(G,\{Z_i\})$ is independent of $(H,\{W_i\})$ unconditionally and the event factors cleanly into an $X$-block indicator times a $Y$-block indicator, claim~(1) holds. Conditioning further on $(G,H)$ shifts each region by $-\lambda G$ or $-\lambda H$, preserving the full $2N$-fold product over $Z_1,\ldots,Z_N, W_1,\ldots,W_N$, which proves claim~(2). All conditional statements hold almost surely (omitting null leaves).
+\end{proof}
+
+\subsection{Bounding the energy of conditional row-sum means}\label{sec:energy}
+
+Define the scaled unshifted row sums and their conditional means
+\[
+ S_G = \lambda\sum_{i=1}^N Z_i, \qquad S_H = \lambda\sum_{i=1}^N W_i,
+ \qquad
+ B_G = \E[S_G \mid G, H, \Ttr], \qquad B_H = \E[S_H \mid G, H, \Ttr].
+\]
+
+\begin{lemma}[Conditional-mean energy bound]\label{lem:energy}
+For every randomized $q$-query adaptive policy,
+\begin{equation}\label{eq:energy}
+ \E\big[\norm{B_G}^2 + \norm{B_H}^2\big] \;\le\; 4\lambda^2 q \log(N+1).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Condition on any fixed realization of $(\omega, G, H)$. Write $\mu_i = \E[Z_i \mid G, H, \Ttr]$ and $\nu_i = \E[W_i \mid G, H, \Ttr]$ for $1\le i\le N$, so $B_G = \lambda\sum_{i=1}^N \mu_i$ and $B_H = \lambda\sum_{i=1}^N \nu_i$. Collect all $2N$ independent standard Gaussian rows into a single standard normal vector $Z_* = (Z_1,\ldots,Z_N, W_1,\ldots,W_N) \in \R^{2Nn}$, and let $m(\Tans) = (\mu_1,\ldots,\mu_N, \nu_1,\ldots,\nu_N)$ be its conditional mean given $(G, H, \omega, \Tans)$.
+
+On any leaf $t_{\mathrm{ans}}$ with conditional probability $p(t_{\mathrm{ans}}) := \Pr(\Tans = t_{\mathrm{ans}} \mid G, H, \omega) > 0$, Jensen's inequality and dropping the leaf indicator yield
+\begin{align*}
+ \exp\big(\norm{m(t_{\mathrm{ans}})}^2\big)
+ &\le \E\big[\exp(m(t_{\mathrm{ans}})^\top Z_*) \mid G, H, \omega, \Tans = t_{\mathrm{ans}}\big] \\
+ &\le \frac{1}{p(t_{\mathrm{ans}})}\,\E\big[\exp(m(t_{\mathrm{ans}})^\top Z_*) \mid G, H, \omega\big]
+ = \frac{1}{p(t_{\mathrm{ans}})}\,\exp\!\left(\frac{\norm{m(t_{\mathrm{ans}})}^2}{2}\right),
+\end{align*}
+because $Z_*$ is standard normal independent of $(G, H, \omega)$. Taking logarithms gives
+\begin{equation}\label{eq:leaf-norm}
+ \sum_{i=1}^N \norm{\mu_i}^2 + \sum_{i=1}^N \norm{\nu_i}^2
+ = \norm{m(t_{\mathrm{ans}})}^2
+ \le 2\log\!\left(\frac{1}{p(t_{\mathrm{ans}})}\right).
+\end{equation}
+
+Next, expand $\norm{B_G}^2 = \lambda^2 \sum_{i=1}^N \norm{\mu_i}^2 + \lambda^2 \sum_{i\ne j} \mu_i^\top \mu_j$. Crucially, every cross term averages to zero over the leaves: by Lemma~\ref{lem:cond-indep}(2), $Z_i$ and $Z_j$ are conditionally independent given $(G, H, \Ttr)$ for $i\ne j$, so
+\[
+ \E[\mu_i^\top \mu_j \mid G, H, \omega]
+ = \E\big[\E[Z_i^\top Z_j \mid G, H, \Ttr] \mid G, H, \omega\big]
+ = \E[Z_i^\top Z_j \mid G, H, \omega] = 0 \qquad (i\ne j),
+\]
+and identically $\E[\nu_i^\top \nu_j \mid G, H, \omega] = 0$ for $i\ne j$. Combining this cross-term cancellation with~\eqref{eq:leaf-norm}, and noting that the number of possible answer sequences $t_{\mathrm{ans}}$ is at most $(N+1)^{2q}$, concavity of the logarithm yields
+\begin{align*}
+ \E\big[\norm{B_G}^2 + \norm{B_H}^2 \mid G, H, \omega\big]
+ &= \lambda^2\,\E\!\left[\sum_{i=1}^N \norm{\mu_i}^2 + \sum_{i=1}^N \norm{\nu_i}^2 \,\middle|\, G, H, \omega\right] \\
+ &\le 2\lambda^2 \sum_{t_{\mathrm{ans}}:\, p(t_{\mathrm{ans}})>0} p(t_{\mathrm{ans}})\log\!\left(\frac{1}{p(t_{\mathrm{ans}})}\right) \\
+ &\le 2\lambda^2 \log\!\big((N+1)^{2q}\big)
+ = 4\lambda^2 q \log(N+1).
+\end{align*}
+Taking expectation over $(G, H, \omega)$ completes the proof of~\eqref{eq:energy}.
+\end{proof}
+
+\subsection{Algebraic Gaussian regression and posterior covariance lower bound}\label{sec:covariance}
+
+For $J\in\{G, H\}$, let $m_J = \E[J \mid \Ttr]$ and $C_J = \Cov(J \mid \Ttr) = \E[(J - m_J)(J - m_J)^\top \mid \Ttr]$.
+
+\begin{lemma}[Algebraic Gaussian regression and trace-product bound]\label{lem:cov-bound}
+Almost surely with respect to $\Ttr = (\omega, \Tans)$,
+\begin{equation}\label{eq:stein-reg}
+ C_J - I_n = \E\big[(J - m_J) B_J^\top \mid \Ttr\big] \qquad (J\in\{G, H\}).
+\end{equation}
+Consequently, writing $\Delta_J := \tr(I_n - C_J)_+$ for the sum of eigenvalue deficits of $C_J$ below $1$,
+\begin{equation}\label{eq:deficit}
+ \E[\Delta_G + \Delta_H] \;\le\; \sqrt{8 n \lambda^2 q \log(N+1)}.
+\end{equation}
+In particular, whenever the query count $q$ satisfies
+\begin{equation}\label{eq:q-thresh}
+ q \;\le\; \frac{n}{32\lambda^2 \log(N+1)},
+\end{equation}
+we have
+\begin{equation}\label{eq:trace-lower}
+ \E\big[\tr(C_G C_H)\big] \;\ge\; \frac{n}{2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+We prove~\eqref{eq:stein-reg} for $J=G$; the proof for $J=H$ is identical. Consider the Gaussian random vector $G - S_G = G - \lambda\sum_{i=1}^N Z_i$. For every $k\in\{1,\ldots,N\}$,
+\[
+ \Cov(G - S_G, X_k) = \Cov(G, \lambda G) - \Cov(\lambda Z_k, Z_k) = \lambda I_n - \lambda I_n = 0,
+\]
+and trivially $\Cov(G - S_G, Y_k) = 0$. Let $\theta := 1 + N\lambda^2$, so that $\Cov(G - S_G) = \theta I_n$, and define the residual $G^\perp := G - \theta^{-1}(G - S_G)$. Then
+\[
+ \Cov(G^\perp, G - S_G) = \Cov(G, G - S_G) - \theta^{-1}\Cov(G - S_G) = I_n - I_n = 0.
+\]
+Since $(G - S_G, G^\perp, \{X_k\}, \{Y_k\})$ is jointly Gaussian and independent of the private seed $\omega$, these zero covariances imply that $G - S_G$ is independent of $(G^\perp, \omega, \{X_k\}, \{Y_k\})$. Because $\Ttr = (\omega, \Tans)$ is a measurable function of $(\omega, \{X_k\}, \{Y_k\})$, it follows that $G - S_G$ is independent of $(G^\perp, \Ttr)$. Expanding $G = G^\perp + \theta^{-1}(G - S_G)$ therefore gives
+\[
+ \E\big[G(G - S_G)^\top \mid \Ttr\big]
+ = \E[G^\perp \mid \Ttr]\,\E[(G - S_G)^\top]
+   + \theta^{-1}\E\big[(G - S_G)(G - S_G)^\top\big]
+ = 0 + \theta^{-1}(\theta I_n) = I_n.
+\]
+Moreover, $\E[m_G(G - S_G)^\top \mid \Ttr] = m_G\,\E[(G - S_G)^\top] = 0$. Subtracting yields
+\begin{align*}
+ C_G - I_n
+ &= \E\big[(G - m_G) G^\top \mid \Ttr\big] - \E\big[(G - m_G)(G - S_G)^\top \mid \Ttr\big] \\
+ &= \E\big[(G - m_G) S_G^\top \mid \Ttr\big]
+ = \E\big[(G - m_G) B_G^\top \mid \Ttr\big],
+\end{align*}
+where the final equality applies the tower property conditioning first on $(G, H, \Ttr)$ (noting that $G - m_G$ is $(G, \Ttr)$-measurable). This establishes~\eqref{eq:stein-reg}.
+
+Next, let $P_J$ be the orthogonal projection onto the span of the eigenvectors of $C_J$ with eigenvalues strictly less than $1$. Then $\Delta_J = \tr(I_n - C_J)_+ = \tr(P_J(I_n - C_J))$. Taking the trace against $-P_J$ in~\eqref{eq:stein-reg} and applying conditional Cauchy--Schwarz gives
+\begin{align*}
+ \Delta_J
+ &= -\E\big[\big(P_J(J - m_J)\big)^\top B_J \mid \Ttr\big] \\
+ &\le \sqrt{\E\big[\norm{P_J(J - m_J)}^2 \mid \Ttr\big]\cdot\E\big[\norm{B_J}^2 \mid \Ttr\big]} \\
+ &= \sqrt{\tr(P_J C_J)\,\E\big[\norm{B_J}^2 \mid \Ttr\big]}
+ \le \sqrt{n\,\E\big[\norm{B_J}^2 \mid \Ttr\big]},
+\end{align*}
+since $P_J C_J \preceq P_J \preceq I_n$ implies $\tr(P_J C_J) \le n$. Summing over $J\in\{G,H\}$, applying $\sqrt{u}+\sqrt{v}\le\sqrt{2(u+v)}$ and Jensen's inequality, and invoking Lemma~\ref{lem:energy} yields
+\begin{align*}
+ \E[\Delta_G + \Delta_H]
+ &\le \E\!\left[\sqrt{2n\,\E\big[\norm{B_G}^2 + \norm{B_H}^2 \mid \Ttr\big]}\right] \\
+ &\le \sqrt{2n\,\E\big[\norm{B_G}^2 + \norm{B_H}^2\big]}
+ \le \sqrt{8 n \lambda^2 q \log(N+1)},
+\end{align*}
+proving~\eqref{eq:deficit}.
+
+Finally, we invoke a general positive semidefinite trace inequality: for any symmetric positive semidefinite matrices $A, B \in \R^{n\times n}$,
+\begin{equation}\label{eq:psd-clip}
+ \tr(AB) \;\ge\; n - \tr(I_n - A)_+ - \tr(I_n - B)_+.
+\end{equation}
+Indeed, clipping eigenvalues above $1$ down to $1$ defines $\widetilde{A} := I_n - (I_n - A)_+$ and $\widetilde{B} := I_n - (I_n - B)_+$, which satisfy $0 \preceq \widetilde{A} \preceq A$ and $0 \preceq \widetilde{B} \preceq B$. Since $\tr(MN) = \tr(M^{1/2} N M^{1/2}) \ge 0$ for any positive semidefinite $M, N$, we have
+\begin{align*}
+ \tr(AB) &\ge \tr(\widetilde{A}B) \ge \tr(\widetilde{A}\widetilde{B}) \\
+ &= n - \tr(I_n - A)_+ - \tr(I_n - B)_+ + \tr\big((I_n - A)_+(I_n - B)_+\big) \\
+ &\ge n - \tr(I_n - A)_+ - \tr(I_n - B)_+,
+\end{align*}
+with no common eigenbasis needed. Applying~\eqref{eq:psd-clip} to $C_G, C_H$, taking expectation, and using~\eqref{eq:deficit} under~\eqref{eq:q-thresh} (which ensures $\sqrt{8n\lambda^2 q \log(N+1)} \le n/2$) proves~\eqref{eq:trace-lower}.
+\end{proof}
+
+\subsection{Four-corner posterior coupling and proof of Theorem~\ref{thm:volume}}\label{sec:four-corner}
+
+\begin{lemma}[Four-corner impossibility]\label{lem:four-corner}
+Suppose $n\ge 2$ and the query budget $q$ satisfies~\eqref{eq:q-thresh}. Then every measurable estimator $\widehat{R}(\Ttr)$ of $R = \norm{G+H}^2$ obeys
+\begin{equation}\label{eq:fail-lower}
+ \Pr\!\left(\big|\widehat{R}(\Ttr) - \norm{G+H}^2\big| > \frac{\sqrt{n}}{8}\right) \;\ge\; \frac{1}{6144}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Construct an auxiliary probability coupling (used purely in the analysis) as follows: draw $\Ttr$ from its marginal law, and conditioned on $\Ttr$, draw $G_1, G_2$ independently from the conditional law of $G$ given $\Ttr$, and independently draw $H_1, H_2$ independently from the conditional law of $H$ given $\Ttr$. By Lemma~\ref{lem:cond-indep}(1), $G$ and $H$ are conditionally independent given $\Ttr$; consequently, for every pair $(i,j)\in\{1,2\}^2$, the triple $(G_i, H_j, \Ttr)$ has \emph{exactly} the original joint distribution of $(G, H, \Ttr)$.
+
+Define the bilinear fluctuation and the four corner squared norms
+\[
+ U := (G_1 - G_2)^\top (H_1 - H_2), \qquad R_{ij} := \norm{G_i + H_j}^2 \qquad (i,j\in\{1,2\}).
+\]
+Conditioned on $\Ttr$, the vector $G_1 - G_2$ has mean $0$ and covariance $2C_G$, independently of $H_1 - H_2$, which has mean $0$ and covariance $2C_H$. Hence $\E[U^2 \mid \Ttr] = \tr((2C_G)(2C_H)) = 4\tr(C_G C_H)$, and Lemma~\ref{lem:cov-bound} yields
+\[
+ \E[U^2] = 4\,\E[\tr(C_G C_H)] \ge 2n.
+\]
+To bound $\E[U^4]$, expand $U = G_1^\top H_1 - G_1^\top H_2 - G_2^\top H_1 + G_2^\top H_2$. Because each pair $(G_i, H_j)$ has the unconditional law of two independent standard Gaussians in $\R^n$, conditioning on $G_i$ shows $G_i^\top H_j \stackrel{d}{=} \norm{G_i} Z$ ($Z\sim\N(0,1)$ independent of $G_i$), so $\E[(G_i^\top H_j)^4] = \E[Z^4]\,\E[\norm{G_i}^4] = 3 n(n+2)$. Applying the inequality $(\sum_{k=1}^4 |x_k|)^4 \le 4^3 \sum_{k=1}^4 |x_k|^4$ gives
+\[
+ \E[U^4] \le 64 \cdot 4 \cdot 3 n(n+2) = 768 n(n+2) \le 1536 n^2 \qquad (n\ge 2).
+\]
+Applying Cauchy--Schwarz on the event $\{|U| > \sqrt{n}\}$ therefore yields
+\[
+ 2n \le \E[U^2] \le n + \E\big[U^2 \ind_{\{|U| > \sqrt{n}\}}\big]
+ \le n + \sqrt{\E[U^4]\,\Pr(|U| > \sqrt{n})},
+\]
+so that
+\[
+ \Pr(|U| > \sqrt{n}) \ge \frac{n^2}{1536 n^2} = \frac{1}{1536}.
+\]
+
+Now observe the exact four-corner cancellation identity:
+\begin{equation}\label{eq:four-corner}
+ \begin{aligned}
+  R_{11} + R_{22} - R_{12} - R_{21}
+  &= \norm{G_1+H_1}^2 + \norm{G_2+H_2}^2 - \norm{G_1+H_2}^2 - \norm{G_2+H_1}^2 \\
+  &= 2(G_1 - G_2)^\top(H_1 - H_2) = 2U.
+ \end{aligned}
+\end{equation}
+If a single estimate $\widehat{R}(\Ttr)$ satisfies $|\widehat{R}(\Ttr) - R_{ij}| \le \sqrt{n}/8$ for all four pairs $(i,j)\in\{1,2\}^2$, then subtracting and adding $\widehat{R}(\Ttr)$ in~\eqref{eq:four-corner} yields
+\[
+ 2|U| \le \sum_{i,j\in\{1,2\}} |R_{ij} - \widehat{R}(\Ttr)| \le 4\cdot\frac{\sqrt{n}}{8} = \frac{\sqrt{n}}{2},
+\]
+so $|U| \le \sqrt{n}/4 < \sqrt{n}$. Taking the contrapositive, the event $\{|U| > \sqrt{n}\}$ is contained in $\bigcup_{i,j\in\{1,2\}} \{|\widehat{R}(\Ttr) - R_{ij}| > \sqrt{n}/8\}$. By a union bound and the identical marginal laws of $(G_i, H_j, \Ttr)$,
+\[
+ \Pr\!\left(\big|\widehat{R}(\Ttr) - \norm{G+H}^2\big| > \frac{\sqrt{n}}{8}\right)
+ \ge \frac{1}{4}\Pr(|U| > \sqrt{n})
+ \ge \frac{1}{6144}.\qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:volume}]
+Suppose an algorithm estimates $\vol_D(K)$ to relative error $\varepsilon$ with probability at least $2/3$ on every convex body $K$ satisfying $(4\sqrt{D-1})^{-1}B_2^D \subseteq K \subseteq 2 B_2^D$ (and having at most $2N$ facets), with worst-case expected query complexity $Q < \infty$ over all promised inputs.
+
+On any promised input, run the algorithm $k = 255$ independent times with fresh private seeds and output the median $\widehat{V}$ of the $k$ estimates. Let $F_1,\ldots,F_k \in \{0,1\}$ be the indicators that the respective runs fail to achieve relative error $\varepsilon$. Because the median fails only if $\sum_{j=1}^k F_j \ge k/2$ and $\Pr(F_j = 1) \le 1/3$, Markov's inequality on $2^{\sum F_j}$ gives
+\[
+ \Pr(\text{median fails})
+ \le 2^{-k/2}\,\E\big[2^{\sum_{j=1}^k F_j}\big]
+ = 2^{-k/2}\prod_{j=1}^k \big(1 + \Pr(F_j=1)\big)
+ \le \left(\frac{4}{3\sqrt{2}}\right)^{255}
+ < \frac{1}{65536}.
+\]
+Next, cap the total number of queries across all $k$ runs at
+\[
+ q := \max\!\big(1,\, \lceil 65536\, k Q \rceil\big),
+\]
+returning a default value $0$ if the cap is exceeded. By Markov's inequality, on every promised input the probability of exceeding $q$ queries is at most $kQ/q \le 1/65536$. Hence the capped median algorithm fails on every promised input with probability at most $2/65536$. Outside the promise, complete the query decision tree arbitrarily (assigning $0$ whenever a branch terminates without querying or outputting), obtaining a well-defined randomized adaptive $q$-query policy.
+
+Run this capped $q$-query policy (with the strengthened first-violating-row oracle) on the unconditioned random polyhedron $K$ of Section~\ref{sec:construction}, and transform its output $\widehat{V}$ into $\widehat{R}(\Ttr) = \Psi(\widehat{V})$ via Proposition~\ref{prop:inverse}. By Lemma~\ref{lem:promise} and Proposition~\ref{prop:inverse}, on the event $\mathcal{E}_{\mathrm{vol}}$ (which has probability $1-o(1)$ and implies the geometric promise), any accurate volume estimate $\widehat{V}$ yields $|\widehat{R}(\Ttr) - \norm{G+H}^2| \le \sqrt{n}/8$. Thus
+\[
+ \Pr\!\left(\big|\widehat{R}(\Ttr) - \norm{G+H}^2\big| > \frac{\sqrt{n}}{8}\right)
+ \le \Pr(\mathcal{E}_{\mathrm{vol}}^c) + \frac{2}{65536}
+ = \frac{2}{65536} + o(1) < \frac{1}{6144}
+\]
+for all $D \ge D_0(L)$. By Lemma~\ref{lem:four-corner}, inequality~\eqref{eq:q-thresh} must fail, so
+\[
+ q > \frac{n}{32\lambda^2 \log(N+1)}.
+\]
+Substituting $\lambda^2 = 1024 b^2 \varepsilon n^{-3/2} = 1024\cdot 202 (\log M)\varepsilon n^{-3/2}$ and $\log(N+1) = \log(\lceil M^{100}\rceil + 1) \le 101 \log M$ (for $M\ge 4$), we obtain
+\[
+ \max\!\big(1,\, \lceil 65536\cdot 255 Q\rceil\big)
+ > \frac{n^{5/2}}{32\cdot 1024\cdot 202\cdot 101\,\varepsilon\,(\log M)^2}.
+\]
+Because $n = D-1 \ge D/2$ and $M = n/\varepsilon < D/\varepsilon$, solving for $Q$ yields
+\[
+ Q \ge c_0\,\frac{D^{5/2}}{\varepsilon\,\log^2(D/\varepsilon)}
+\]
+for an explicit universal constant $c_0>0$ independent of $L$ and all $D\ge D_0(L)$.
+\end{proof}
+
+\section{Cubic lower bounds for centering and uncentered moments}\label{sec:rounding}
+
+We now prove Theorem~\ref{thm:rounding}, using a single Gaussian polar block together with the exact ellipsoid moment formulas and the algebraic regression identity~\eqref{eq:stein-reg}.
+
+In $\R^n$, set $M = n$, $N = \lceil n^{100}\rceil$, $a = \sqrt{180\log n}$, $b = \sqrt{202\log n}$, and $\lambda = 4b/n$. Draw independent standard Gaussians $G, Z_1,\ldots,Z_N \sim\N(0, I_n)$, put $X_i = Z_i + \lambda G$, $h_X(x) = \max_{1\le i\le N} X_i^\top x$, and define the single-block polytope
+\[
+ K = \{x\in\R^n : h_X(x) \le 1\}.
+\]
+The proof of Lemma~\ref{lem:promise} applies unchanged with $L=1$ (taking $h_Y$ absent): with probability $1-o(1)$, all vectors $G, Z_1,\ldots,Z_N$ have norm at most $2\sqrt{n}$, $\min_{\norm{u}=1}\max_i Z_i^\top u \ge a$, and in addition $0.9\sqrt{n} \le \norm{G} \le 1.1\sqrt{n}$ (since $\E\norm{G}^2 = n$ and $\Var(\norm{G}^2) = 2n$, so Chebyshev's inequality gives probability $1 - O(1/n)$). Denote this combined high-probability event by $\mathcal{E}_{\mathrm{rnd}}$. On $\mathcal{E}_{\mathrm{rnd}}$, the shift $\xi := \lambda G$ satisfies $r := \norm{\xi} \in [3.6 b/\sqrt{n}, 4.4 b/\sqrt{n}] = o(a)$, each row $X_i$ has norm at most $3\sqrt{n} < 4\sqrt{n}$, and $h_X(x) \ge \frac{a}{2}\norm{x}$, so
+\[
+ \frac{1}{4\sqrt{n}}\,B_2^n \;\subseteq\; K \;\subseteq\; \frac{2}{a}\,B_2^n.
+\]
+
+\begin{lemma}[Moments of the shifted Gaussian polar polytope]\label{lem:thm2-moments}
+Put $v := G/\norm{G}$ and $\sigma_0 := 1/(b\sqrt{n})$. Under the unconditioned Gaussian draw, with probability $1-o(1)$ (on a subevent of $\mathcal{E}_{\mathrm{rnd}}$), there exists a scalar $c \in [3.5, 5.2]$ such that the uniform mean $\mu_K$, covariance $\Sigma_K$, and uncentered second moment $S_K$ of $K$ satisfy
+\begin{equation}\label{eq:thm2-moments}
+ \norm{\mu_K + c\sigma_0 v} = o(\sigma_0), \qquad
+ \Sigma_K \preceq 3\sigma_0^2 I_n, \qquad
+ S_K \preceq \sigma_0^2\big(1.3 I_n + 27 vv^\top\big).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Fix any $G\in\R^n$ satisfying $0.9\sqrt{n}\le \norm{G}\le 1.1\sqrt{n}$, so $r = \norm{\xi} = o(a)$. Recall the clipped maximum $\Lambda_X(u) = \max(a, \max_{1\le i\le N} Z_i^\top u)$ and define the three radial tensor integrals
+\[
+ I_j = \int_{S^{n-1}} u^{\otimes j}\big(\Lambda_X(u) + \xi^\top u\big)^{-n-j}\,d\sigma(u) \qquad (j\in\{0,1,2\}),
+\]
+where $u^{\otimes 0} = 1$, $u^{\otimes 1} = u$, and $u^{\otimes 2} = uu^\top$. Let $B_j = \E\big[\int_{S^{n-1}} (\Lambda_X(u)+\xi^\top u)^{-n-j}\,d\sigma(u)\big]$. Using the single-variable positive integral representation
+\[
+ (z + \zeta)^{-(n+j)} = \int_a^\infty \ind_{\{z\le y\}}\,(n+j)(y + \zeta)^{-(n+j)-1}\,dy \qquad (z\ge a,\; |\zeta|\le r),
+\]
+noting that the Frobenius inner product $\langle u^{\otimes j}, (u')^{\otimes j}\rangle = (u^\top u')^j$ satisfies $|(u^\top u')^j| \le 1$, and noting that replacing $n$ by $n+j$ ($j\in\{0,1,2\}$) leaves the exponential decay in Case~2 unchanged, the exact proof of Lemma~\ref{lem:variance} yields
+\[
+ \E\big[\|I_j - \E I_j\|_F^2\big] \le (C_0 n^{-20} + e^{-c_0 n}) B_j^2 \qquad (j\in\{0,1,2\}),
+\]
+where $\|\cdot\|_F$ denotes absolute value for $j=0$, Euclidean norm for $j=1$, and Frobenius norm for $j=2$. By Markov's inequality, with conditional probability $1 - O(n^{-14})$ all three deviations satisfy $\|I_j - \E I_j\|_F \le n^{-3} B_j$. Since $\Lambda_X(u) + \xi^\top u \ge a - r$ pointwise, we have $B_j/B_0 \le (a-r)^{-j} = O(b^{-j})$, whereas $\sigma_0 = 1/(b\sqrt{n})$, so $n^{-3} B_j / B_0 = O(n^{-3} b^{-j}) = o(\sigma_0^j)$ for $j\in\{1,2\}$. On $\mathcal{E}_{\mathrm{rnd}}$ (where clipping is inactive), polar integration expresses the moments of $X\sim\mathrm{Unif}(K)$ as
+\[
+ \mu_K = \frac{n}{n+1}\,\frac{I_1}{I_0}, \qquad S_K = \frac{n}{n+2}\,\frac{I_2}{I_0},
+\]
+and the relative concentration $\|I_j - \E I_j\|_F \le n^{-3} B_j$ ensures that $\mu_K = \frac{n}{n+1}\frac{\E I_1}{\E I_0} + o(\sigma_0)$ in Euclidean norm and $S_K = \frac{n}{n+2}\frac{\E I_2}{\E I_0} + o(\sigma_0^2)$ in operator norm.
+
+To evaluate the mean ratios, interchange angular integration and expectation over the unshifted rows exactly as in Lemma~\ref{lem:angular-avg}. Let $\Lambda_{X,0}$ be a scalar with the common law of $\Lambda_X(u)$. Then the ratios $\bar{\mu} := \frac{n}{n+1}\frac{\E I_1}{\E I_0}$ and $\bar{S} := \frac{n}{n+2}\frac{\E I_2}{\E I_0}$ are precisely the mean and uncentered second moment of the volume-weighted mixture of the uniform distributions on the shifted ellipsoids $E_z := \{x\in\R^n : z\norm{x} + \xi^\top x \le 1\}$, where $z$ is drawn from the law of $\Lambda_{X,0}$ weighted by $\vol_n(E_z) = v_n z^{-n}(1 - r^2/z^2)^{-(n+1)/2}$.
+
+For any fixed $z\ge a$, write $w = \xi/z$ and $B = I_n - ww^\top$. By~\eqref{eq:ellipsoid-eq} with $y = zx$, the ellipsoid $E_z$ is the affine image of the unit ball $B_2^n$ centered at
+\[
+ m_z = -\frac{1}{z} B^{-1} w = -\frac{\xi}{z^2 - r^2}
+\]
+with shape matrix $(z^2(1-\norm{w}^2) B)^{-1} = ((z^2 - r^2)B)^{-1}$. Because the uniform distribution on $B_2^n$ has covariance $(n+2)^{-1} I_n$ (by symmetry and radial integration $\int_0^1 \tau^{n+1}\,d\tau / \int_0^1 \tau^{n-1}\,d\tau = \frac{n}{n+2}$), the uniform distribution on $E_z$ has mean $m_z$ and covariance
+\[
+ C_z = \frac{(I_n - \xi\xi^\top/z^2)^{-1}}{(n+2)(z^2 - r^2)}.
+\]
+As in Lemma~\ref{lem:angular-avg}, the volume weight $z^{-n}(1-r^2/z^2)^{-(n+1)/2}$ decreases with $z$, so the mixture probability satisfies $\Pr_{\mathrm{mix}}(a\le z\le b) \ge \Pr(\Lambda_{X,0}\le b) \ge 1 - N e^{-b^2/2} \ge 1 - 2/n$. For every $z\ge a$, the largest eigenvalue of $C_z$ is
+\[
+ \frac{z^2}{(n+2)(z^2 - r^2)^2} \le \frac{1 + o(1)}{n a^2} = \frac{202/180 + o(1)}{n b^2} \le 1.2\sigma_0^2
+\]
+for large $n$, so $C_z \preceq 1.2\sigma_0^2 I_n$. Meanwhile, $m_z$ is parallel to $-v$, and the nonnegative scalar $\gamma(z) := -\langle v, m_z\rangle/\sigma_0 = \frac{b^2}{z^2 - r^2}\cdot\frac{r\sqrt{n}}{b}$ satisfies $r\sqrt{n}/b = 4\norm{G}/\sqrt{n} \in [3.6, 4.4]$. Consequently, for large $n$:
+\begin{itemize}
+ \item for all $z\ge a$, $0 \le \gamma(z) \le \frac{202}{180}\cdot 4.4 + o(1) < 5.1$;
+ \item for all $z\in [a,b]$, $\gamma(z) \ge 3.6$.
+\end{itemize}
+Writing $c := \E_{\mathrm{mix}}[\gamma(z)]$, it follows that $3.6(1 - 2/n) \le c \le 5.1$, so $c\in [3.5, 5.2]$ for large $n$, and $\bar{\mu} = -c\sigma_0 v$. Furthermore, the variance of $\gamma(z)$ under the mixture satisfies
+\[
+ \Var_{\mathrm{mix}}(\gamma(z)) \le \E_{\mathrm{mix}}\big[(\gamma(z) - 4)^2\big]
+ \le 1.1^2 + 4^2 \Pr_{\mathrm{mix}}(z > b) = 1.21 + o(1).
+\]
+By the law of total covariance,
+\[
+ \bar{\Sigma} := \E_{\mathrm{mix}}[C_z] + \Cov_{\mathrm{mix}}(m_z)
+ \preceq 1.2\sigma_0^2 I_n + (1.21 + o(1))\sigma_0^2 vv^\top
+ \preceq 2.5\sigma_0^2 I_n,
+\]
+and the mixture uncentered second moment satisfies
+\[
+ \bar{S} = \E_{\mathrm{mix}}[C_z] + \E_{\mathrm{mix}}[m_z m_z^\top]
+ \preceq 1.2\sigma_0^2 I_n + 5.1^2\sigma_0^2 vv^\top
+ \preceq \sigma_0^2(1.2 I_n + 26.1 vv^\top).
+\]
+Adding the $o(\sigma_0)$ mean error and $o(\sigma_0^2)$ operator-norm error proves~\eqref{eq:thm2-moments}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:rounding}]
+We first reduce both tasks to measurable unit-vector recovery of $v = G/\norm{G}$ on the high-probability event of Lemma~\ref{lem:thm2-moments}.
+
+\smallskip\noindent\emph{Task 1 (isotropic rounding with centering).}
+If $(A, z)$ succeeds, then $A\Sigma_K A^\top \succeq \frac{1}{2}I_n$ implies $A^{-1}(A^{-1})^\top \preceq 2\Sigma_K \preceq 6\sigma_0^2 I_n$, so $\|A^{-1}\|_{\op} \le \sqrt{6}\sigma_0$. Hence $\norm{z - \mu_K} \le \|A^{-1}\|_{\op}\norm{A(\mu_K - z)} \le \sqrt{3/2}\,\sigma_0$. By~\eqref{eq:thm2-moments}, since $c\in [3.5, 5.2]$, we have $\langle -z, v\rangle \ge (c - \sqrt{3/2} - o(1))\sigma_0 > 0$ and $\norm{z} \le (c + \sqrt{3/2} + o(1))\sigma_0$. Setting $w := -z/\norm{z}$ (or $e_1$ if $z=0$) gives a measurable unit vector satisfying
+\[
+ w^\top v \ge \frac{3.5 - \sqrt{3/2} - o(1)}{3.5 + \sqrt{3/2} + o(1)} \ge \frac{1}{5}
+\]
+for large $n$.
+
+\smallskip\noindent\emph{Task 2 (uncentered second-moment approximation).}
+If $\widehat{S}$ succeeds, let $w$ be a measurably chosen unit top eigenvector of $\widehat{S}$ (for instance, project the first standard basis vector $e_j$ with nonzero projection onto the top eigenspace of $\widehat{S}$ and normalize). Then
+\[
+ w^\top S_K w \ge \frac{1}{2}\,w^\top \widehat{S} w \ge \frac{1}{2}\,v^\top \widehat{S} v \ge \frac{1}{4}\,v^\top S_K v
+ \ge \frac{1}{4}\big(\langle v, \mu_K\rangle^2\big) \ge \left(\frac{3.5^2}{4} - o(1)\right)\sigma_0^2.
+\]
+Comparing with the upper bound $w^\top S_K w \le \sigma_0^2(1.3 + 27(w^\top v)^2)$ from~\eqref{eq:thm2-moments} yields
+\[
+ 27(w^\top v)^2 \ge 3.0625 - 1.3 - o(1) = 1.7625 - o(1),
+\]
+whence $|w^\top v| \ge 1/5$ for large $n$.
+
+\smallskip\noindent\emph{Information-theoretic lower bound for unit-vector recovery.}
+Suppose a randomized algorithm solves Task~1 or Task~2 with probability at least $2/3$ using worst-case expected query complexity $Q$. Cap its query count at $q := \max(1, \lceil 6Q\rceil)$ (outputting $e_1$ on overflow), losing at most $1/6$ success probability on promised inputs by Markov's inequality. Grant the algorithm the stronger single-block first-violating-row oracle (returning at most $N+1$ outcomes per query), yielding the full transcript $\Ttr = (\omega, \Tans)$ and a measurable unit vector $w = w(\Ttr)$.
+
+On the unconditioned Gaussian draw, the event that Lemma~\ref{lem:thm2-moments} holds, $0.9\sqrt{n}\le \norm{G}\le 1.1\sqrt{n}$, and the capped algorithm succeeds has probability at least $2/3 - 1/6 - o(1) = 1/2 - o(1)$. On this event, $(w^\top G)^2 = \norm{G}^2 (w^\top v)^2 \ge 0.81 n / 25$, so
+\[
+ Y_{\mathrm{rec}} := \E\big[(w^\top G)^2\big] \ge \left(\frac{0.81}{50} - o(1)\right)n = \Omega(n).
+\]
+On the other hand, applying the exact independence calculation $\E[G(G - S_G)^\top \mid \Ttr] = I_n$ from the proof of Lemma~\ref{lem:cov-bound} (without even subtracting $m_G$) yields
+\[
+ \E\big[GG^\top \mid \Ttr\big] = I_n + \E\big[G S_G^\top \mid \Ttr\big] = I_n + \E\big[G B_G^\top \mid \Ttr\big].
+\]
+Multiplying on the left by $w^\top$ and on the right by $w$, taking expectation, and using $ab \le \frac{1}{2}a^2 + \frac{1}{2}b^2$ gives
+\[
+ Y_{\mathrm{rec}} = 1 + \E\big[(w^\top G)(w^\top B_G)\big]
+ \le 1 + \frac{1}{2} Y_{\mathrm{rec}} + \frac{1}{2}\E\big[\norm{B_G}^2\big],
+\]
+and therefore $Y_{\mathrm{rec}} \le 2 + \E[\norm{B_G}^2]$. The one-block version of Lemma~\ref{lem:energy} (where the number of leaves is at most $(N+1)^q$) gives $\E[\norm{B_G}^2] \le 2\lambda^2 q \log(N+1)$. Consequently,
+\[
+ \Omega(n) \le Y_{\mathrm{rec}} \le 2 + 2\lambda^2 q \log(N+1)
+ = 2 + O\!\left(\frac{q\log^2 n}{n^2}\right),
+\]
+which forces $q = \Omega(n^3/\log^2 n)$ and hence $Q = \Omega(n^3/\log^2 n)$.
+\end{proof}
+
+\section{Cubic obstruction for annealed hit-and-run on the cube}\label{sec:ais}
+
+We now prove Theorem~\ref{thm:ais} and Corollary~\ref{cor:ais}. Recall that $K = [-1,1]^n$, $E(x) = \norm{x}^2$, $\pi_\beta(dx) = Z_\beta^{-1} e^{-\beta E(x)/2}\ind_K(x)\,dx$, $\kappa\ge 8$, and $\beta_1,\ldots,\beta_T \in [0,\infty)$ are arbitrary deterministic precisions. Throughout this section, write $\ell := \log n$, and allow constants to depend on the fixed polynomial-tail parameter $A>0$ (or $B>0$).
+
+We first verify the likelihood ratio identity $Y = W/(Z_0/Z_\kappa) = dQ/dP$ stated in Section~\ref{sec:intro}. Fix the sequence of unit directions $u_1,\ldots,u_T \in S^{n-1}$ (which are i.i.d.\ uniform on $S^{n-1}$ under both $P$ and $Q$). Parameterizing a trajectory by $(x_0, t_1,\ldots,t_T)$ via $x_i = x_{i-1} + t_i u_i$ versus reversing it to $(x_T, -t_T,\ldots,-t_1)$ is a volume-preserving linear bijection with unit Jacobian, so the reference measure $dx_0\prod_{i=1}^T dt_i$ coincides with $dx_T\prod_{i=1}^T dt_i$. For each step $i$, let $Z_{\beta_i}(L_i) := \int_{L_i} e^{-\beta_i E(z)/2}\,dz$ denote the one-dimensional normalizing constant of the heat-bath density along the chord $L_i = (x_{i-1} + \R u_i)\cap K = (x_i + \R u_i)\cap K$. Then the conditional densities of the trajectory given $(u_1,\ldots,u_T)$ under $Q$ and $P$ are
+\[
+ dQ = Z_0^{-1}\prod_{i=1}^T \frac{e^{-\beta_i E(x_i)/2}}{Z_{\beta_i}(L_i)}, \qquad
+ dP = Z_\kappa^{-1} e^{-\kappa E(x_T)/2}\prod_{i=1}^T \frac{e^{-\beta_i E(x_{i-1})/2}}{Z_{\beta_i}(L_i)}.
+\]
+The chord normalizers $Z_{\beta_i}(L_i)$ cancel identically in the ratio, leaving
+\[
+ \frac{dQ}{dP} = \frac{Z_\kappa}{Z_0}\,\exp\!\left(\frac{\kappa E(x_T) + \sum_{i=1}^T \beta_i(E(x_{i-1}) - E(x_i))}{2}\right)
+ = \frac{W}{Z_0/Z_\kappa} = Y.
+\]
+In particular, $\E_P[Y] = \int dQ = 1$.
+
+\subsection{A Rademacher sign-correlation estimate}\label{sec:sign}
+
+We begin with a scalar Fourier estimate used to bound directional bias along a chord after revealing a small number of coordinate signs.
+
+\begin{lemma}[Rademacher sign-correlation bound]\label{lem:sign}
+Let $\varepsilon_1,\ldots,\varepsilon_m$ be independent uniform signs in $\{-1,+1\}$, and put
+\[
+ R = \sum_{j=1}^m a_j \varepsilon_j, \qquad S = \sum_{j=1}^m b_j \varepsilon_j.
+\]
+Suppose there exist constants $c_a, C_a, C_b, C_1 > 0$ such that $c_a \le \sum_{j=1}^m a_j^2 \le C_a$, $\sum_{j=1}^m b_j^2 \le C_b$, $\max_j |a_j| \le C_1\sqrt{\ell/n}$, and $|\sum_{j=1}^m a_j b_j| \le C_1 \ell^2/\sqrt{n}$. Then for all sufficiently large $n$ (with a constant $C'$ depending only on $c_a, C_a, C_b, C_1$),
+\begin{equation}\label{eq:sign-bound}
+ \sup_{z\in\R}\big|\E\big[S\,\ind_{\{R\le z\}}\big]\big| \;\le\; C'\,\frac{\ell^2}{\sqrt{n}}.
+\end{equation}
+More generally, for every bounded monotone function $g:\R\to\R$ with total variation $\mathrm{TV}(g) := \sup g - \inf g$,
+\begin{equation}\label{eq:sign-monotone}
+ \big|\E[S\,g(R)]\big| \;\le\; C'\,\mathrm{TV}(g)\,\frac{\ell^2}{\sqrt{n}}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Set $\delta := \max(1, C_1)\sqrt{\ell/n}$. For every $t\in\R$ with $|t|\le 1/(2\delta)$, we have $|t a_j| \le 1/2$ for all $j$. On $[0, 1/2]$, integrating $\tan s \ge s$ gives $\log\cos s \le -s^2/2$, so
+\[
+ \big|\E[e^{itR}]\big| = \left|\prod_{j=1}^m \cos(t a_j)\right|
+ \le \exp\!\left(-\frac{t^2}{2}\sum_{j=1}^m a_j^2\right) \le e^{-c t^2}.
+\]
+Similarly, since $\E[\varepsilon_j e^{it a_j \varepsilon_j}] = i\sin(t a_j) = i\cos(t a_j)\tan(t a_j)$ and $\cos(t a_j) > 0$,
+\[
+ \E\big[S e^{itR}\big] = i\left(\prod_{j=1}^m \cos(t a_j)\right)\sum_{j=1}^m b_j \tan(t a_j).
+\]
+Using $\tan s = s + O(s^3)$ on $[-1/2, 1/2]$ and $\sum_j |b_j a_j^3| \le \delta^2\sum_j |b_j a_j| \le \delta^2\sqrt{C_a C_b} = O(\delta^2)$, we obtain
+\begin{equation}\label{eq:char-bounds}
+ \big|\E[e^{itR}]\big| \le e^{-c t^2}, \qquad
+ \big|\E[S e^{itR}]\big| \le C e^{-c t^2}\!\left(|t|\,\frac{\ell^2}{\sqrt{n}} + |t|^3 \delta^2\right)
+ \qquad \left(|t|\le \frac{1}{2\delta}\right).
+\end{equation}
+
+Let $Z\sim\N(0,1)$ be independent of the signs, and set $h := B\delta\sqrt{\ell}$ with a large constant $B>0$. By Fourier inversion of the Gaussian density $(2\pi)^{-1/2}h^{-1}e^{-y^2/(2h^2)} = (2\pi)^{-1}\int_\R e^{-h^2 t^2/2} e^{-ity}\,dt$, the density of the smoothed variable $R + hZ$ is bounded uniformly by
+\[
+ \frac{1}{2\pi}\int_{-\infty}^{\infty} \big|\E[e^{itR}]\big|\,e^{-h^2 t^2/2}\,dt
+ \le \frac{1}{2\pi}\int_{|t|\le 1/(2\delta)} e^{-c t^2}\,dt
+    + \frac{1}{2\pi}\int_{|t|> 1/(2\delta)} e^{-h^2 t^2/2}\,dt
+ = O(1),
+\]
+where the tail integral is $O(n^{-10})$ for $B$ large enough because $h^2/(8\delta^2) = B^2\ell/8$.
+
+Integrating the same Gaussian Fourier density identity from $0$ to $y$ gives, for all $y\in\R$,
+\[
+ \Phi(y/h) = \frac{1}{2} + \frac{1}{\pi}\int_0^\infty e^{-h^2 t^2/2}\,\frac{\sin(ty)}{t}\,dt.
+\]
+Taking $y = z - R$, multiplying by $S$ (which has $\E[S]=0$), and applying Fubini's theorem yields
+\[
+ \big|\E[S\,\ind_{\{R+hZ \le z\}}]\big|
+ = \big|\E[S\,\Phi((z-R)/h)]\big|
+ \le \frac{1}{\pi}\int_0^\infty e^{-h^2 t^2/2}\,\frac{|\E[S e^{itR}]|}{t}\,dt.
+\]
+Splitting the integral at $t = 1/(2\delta)$, using~\eqref{eq:char-bounds} on $[0, 1/(2\delta)]$ (noting $\delta^2 = O(\ell/n) \le O(\ell^2/\sqrt{n})$) and $|\E[S e^{itR}]| \le \sqrt{C_b}$ on $(1/(2\delta), \infty)$ gives
+\[
+ \big|\E[S\,\ind_{\{R+hZ \le z\}}]\big| = O\!\left(\frac{\ell^2}{\sqrt{n}}\right) + O(n^{-10}) = O\!\left(\frac{\ell^2}{\sqrt{n}}\right).
+\]
+
+To remove the smoothing, set $\eta_0 := h B\sqrt{\ell} = B^2 \max(1, C_1)\ell^{3/2}/\sqrt{n}$. The indicators $\ind_{\{R\le z\}}$ and $\ind_{\{R+hZ\le z\}}$ can differ only if either $|hZ| > \eta_0$ (probability $\le 2e^{-B^2\ell/2} = O(n^{-10})$) or $|R - z| \le \eta_0$. For the latter event, observe that $\{|R-z|\le \eta_0\} \subseteq \{|R+hZ - z| \le 2\eta_0\} \cup \{|hZ| > \eta_0\}$, and since $R+hZ$ has $O(1)$ bounded density, $\Pr(|R-z|\le \eta_0) = O(\eta_0) + O(n^{-10})$. Finally, since $\cosh x \le e^{x^2/2}$, the sub-Gaussian tail of $S$ gives $\Pr(|S| > y) \le 2e^{-y^2/(2C_b)}$. Splitting the indicator difference on $\{|S| \le C_2\sqrt{\ell}\}$ versus $\{|S| > C_2\sqrt{\ell}\}$ (using Cauchy--Schwarz on the tail with $C_2$ sufficiently large) bounds the desmoothing error by
+\[
+ C_2\sqrt{\ell}\cdot\big(O(\eta_0) + O(n^{-10})\big) + \sqrt{\E[S^2]\Pr(|S| > C_2\sqrt{\ell})}
+ = O\!\left(\sqrt{\ell}\,\eta_0\right) + O(n^{-4})
+ = O\!\left(\frac{\ell^2}{\sqrt{n}}\right),
+\]
+proving~\eqref{eq:sign-bound}. Taking one-sided limits handles strict inequalities $\ind_{\{R < z\}}$. For~\eqref{eq:sign-monotone}, subtracting $\inf g$ (which leaves $\E[S\,g(R)]$ unchanged since $\E[S]=0$) and writing a nonnegative nondecreasing function $g_0$ as $g_0(r) = \int_0^{\mathrm{TV}(g)} \ind_{\{g_0(r) > u\}}\,du$ represents $g_0(R)$ as an average of half-line indicators, giving~\eqref{eq:sign-monotone} immediately.
+\end{proof}
+
+\subsection{Chord fixation by the first few signs and linear bias bound}\label{sec:chord}
+
+Fix an interior point $x\in (-1,1)^n$ with normalized energy $r_2 := E(x)/n = n^{-1}\sum_{i=1}^n x_i^2 \ge 1/4$. For integers $j\ge 2$, write $r_j := n^{-1}\sum_{i=1}^n x_i^j$, and define the orthogonalized fifth-power vector $w = w(x)\in\R^n$ by
+\begin{equation}\label{eq:w-def}
+ w_i := x_i^5 - \frac{r_6}{r_2}\,x_i \qquad (1\le i\le n).
+\end{equation}
+Then $w^\top x = n r_6 - (r_6/r_2)(n r_2) = 0$, and since $|x_i|\le 1$ and $r_6 \le r_2$, we have $|w_i| \le |x_i^5| + |x_i| \le 2$ for every $i$.
+
+For a uniform unit direction $u\in S^{n-1}$ and any fixed precision $\beta\ge 0$, let $t$ be the signed displacement of a heat-bath hit-and-run step from $x$ along $u$, and write $v := \mathrm{clip}(t, [-R_0, R_0])$ for its clipping to $[-R_0, R_0]$, where $R_0 = B_0\sqrt{\ell}$ with a sufficiently large constant $B_0 > 0$.
+
+\begin{lemma}[Directional concentration on the sphere]\label{lem:dir-conc}
+For any prescribed constant $B>0$, there exist constants $c_1, C_1 > 0$ (independent of $x\in [-1,1]^n$) such that a uniform unit direction $u\in S^{n-1}$ satisfies all four conditions
+\begin{equation}\label{eq:good-dir}
+ \begin{aligned}
+  c_1\sqrt{\ell/n} \;\le\; \max_{1\le i\le n} |u_i| &\;\le\; C_1\sqrt{\ell/n}, \\
+  \left|\sum_{i=1}^n d_i u_i^2 - \frac{1}{n}\sum_{i=1}^n d_i\right| &\;\le\; C_1\sqrt{\ell/n}
+    \qquad \big(d_i \in \{x_i^2,\, x_i^4,\, x_i w_i\}\big), \\
+  |x^\top u| + \left|\sum_{i=1}^n x_i^5 u_i\right| &\;\le\; C_1\sqrt{\ell}, \\
+  \sum_{i=1}^n |u_i|^3 &\;\le\; \frac{C_1}{\sqrt{n}}
+ \end{aligned}
+\end{equation}
+simultaneously with probability at least $1 - n^{-B}$.
+\end{lemma}
+
+\begin{proof}
+Represent $u = g/\norm{g}$ where $g = (g_1,\ldots,g_n)\sim\N(0, I_n)$. For any bounded weights $d_i\in [-2, 2]$ and $|s|\le 1/8$, the cumulant generating function of $d_i(g_i^2 - 1)$ satisfies
+\[
+ \log\E\big[e^{s d_i(g_i^2 - 1)}\big] = -s d_i - \frac{1}{2}\log(1 - 2s d_i) \le C s^2.
+\]
+Multiplying over $i=1,\ldots,n$ and applying Markov's inequality at $s = \pm c'\sqrt{\ell/n}$ gives
+\[
+ \Pr\!\left(\left|\frac{1}{n}\sum_{i=1}^n d_i(g_i^2 - 1)\right| > C'\sqrt{\ell/n}\right) \le 2 n^{-B-2}
+\]
+for $C'$ sufficiently large. Applying this to $d_i \equiv 1$ shows $|\norm{g}^2/n - 1| \le C'\sqrt{\ell/n}$, and applying it to $d_i \in \{x_i^2, x_i^4, x_i w_i\}$ and dividing by $\norm{g}^2/n$ yields the second line of~\eqref{eq:good-dir}. The upper bound on $\max_i |g_i|$ and the bounds on $|x^\top g|$ and $|\sum x_i^5 g_i|$ follow from Lemma~\ref{lem:gauss-basic}(1) (as $\norm{x}^2 \le n$ and $\sum x_i^{10}\le n$). For the lower bound on $\max_i |g_i|$, Lemma~\ref{lem:gauss-basic}(2) gives $\Pr(|g_1| > \sqrt{\ell}) \ge c' \ell^{-1/2} n^{-1/2}$, so
+\[
+ \Pr\!\left(\max_{1\le i\le n}|g_i| \le \sqrt{\ell}\right) \le \exp\!\left(-c'\sqrt{n/\ell}\right) \ll n^{-B-2}.
+\]
+Finally, for the $\ell_3$-norm bound, set $V_i := |g_i|^3 - \E|g_i|^3$. For any fixed integer $k > B+2$, expanding $\E[(\sum_{i=1}^n V_i)^{2k}]$ eliminates every term in which an index appears only once, leaving at most $O_k(n^k)$ nonzero terms with finite Gaussian moments, so $\E[(\sum_i V_i)^{2k}] = O_k(n^k)$. Markov's inequality at threshold $n$ yields $\Pr(|\sum_i V_i| > n) = O_k(n^{-k}) \le n^{-B-2}$. Together with $\E|g_i|^3 = \sqrt{8/\pi}$ and $\norm{g} = (1+o(1))\sqrt{n}$, this proves $\sum_i |u_i|^3 \le C_1/\sqrt{n}$ with probability at least $1 - O(n^{-B-2})$. A union bound concludes the proof.
+\end{proof}
+
+\begin{lemma}[Uniform chord bias bound]\label{lem:chord-bias}
+For every interior point $x\in(-1,1)^n$ with $r_2 = E(x)/n \ge 1/4$, every $\beta \ge 0$, and every prescribed $B_0$ in $R_0 = B_0\sqrt{\ell}$,
+\begin{equation}\label{eq:chord-bias}
+ \big|\E[(w^\top u) v \mid x]\big|
+ \;\le\; C\,\frac{\ell^3}{\sqrt{n}}\sqrt{\E[v^2 \mid x]} + n^{-10},
+\end{equation}
+where $C>0$ is a constant independent of $x$ and $\beta$ (and $n^{-10}$ can be made $n^{-B'}$ for any prescribed constant $B'$).
+\end{lemma}
+
+\begin{proof}
+Fix any prescribed $B' \ge 10$, and let $\mathcal{G}_{\mathrm{abs}}$ be the event that the absolute direction components $(|u_1|,\ldots,|u_n|)$ satisfy the first two lines of~\eqref{eq:good-dir} with failure exponent $B = B' + 5$. Condition on a realization of $(|u_1|,\ldots,|u_n|) \in \mathcal{G}_{\mathrm{abs}}$; given $|u|$, the coordinate signs $\varepsilon_i = \mathrm{sgn}(u_i)$ are independent uniform signs in $\{-1,+1\}$.
+
+Let $k := \lceil C_3 \ell\rceil$ with $C_3$ sufficiently large. Order the indices $1,\ldots,n$ in nondecreasing order of $(1 - |x_i|)/|u_i|$ (breaking ties deterministically by index), and let $J_k$ be the set of the first $k$ indices. Reveal the signs $\{\varepsilon_i : i\in J_k\}$. For each $i\in J_k$, the line $t \mapsto x + tu$ hits the nearer face $x_i + t u_i = \pm 1$ (choosing either face when $x_i = 0$) at $t = +(1-|x_i|)/|u_i|$ or $t = -(1-|x_i|)/|u_i|$ according to a fair coin flip determined by $\varepsilon_i$. Except with probability at most $2^{1-k}$, at least one index in $J_k$ hits its nearer face on the positive side ($t>0$) and at least one hits its nearer face on the negative side ($t<0$). On this event $\mathcal{E}_{\mathrm{fix}}$, the two chord endpoints $[-a_-, a_+]$ are completely determined by $(|u|, \{\varepsilon_i\}_{i\in J_k})$: every remaining coordinate $j\notin J_k$ has distance to both faces at least $(1-|x_j|)/|u_j| \ge \max_{i\in J_k}(1-|x_i|)/|u_i| \ge \max(a_-, a_+)$, so the unrevealed signs $\{\varepsilon_j : j\notin J_k\}$ cannot alter the chord $[-a_-, a_+]$.
+
+Condition on $(|u|, \{\varepsilon_i\}_{i\in J_k})$ on $\mathcal{E}_{\mathrm{fix}}$. Decompose
+\[
+ x^\top u = c_0 + R, \qquad w^\top u = s_0 + S,
+\]
+where $c_0 = \sum_{i\in J_k} x_i u_i$, $s_0 = \sum_{i\in J_k} w_i u_i$, and $R = \sum_{j\notin J_k} a_j \varepsilon_j$, $S = \sum_{j\notin J_k} b_j \varepsilon_j$ with $a_j = x_j |u_j|$ and $b_j = w_j |u_j|$. On $\mathcal{G}_{\mathrm{abs}}$, we have $|c_0|, |s_0| \le 2 k \max_i |u_i| \le C\ell^{3/2}/\sqrt{n}$. Moreover, the coefficients $a_j, b_j$ ($j\notin J_k$) satisfy all hypotheses of Lemma~\ref{lem:sign}:
+\begin{itemize}
+ \item $\sum_{j\notin J_k} a_j^2 = \sum_{i=1}^n x_i^2 u_i^2 - \sum_{i\in J_k} x_i^2 u_i^2 = r_2 + O(\sqrt{\ell/n}) - O(k\ell/n) \in [1/8, 2]$ for large $n$ (since $r_2 \ge 1/4$);
+ \item $\sum_{j\notin J_k} b_j^2 \le 4\sum_{i=1}^n u_i^2 = 4$;
+ \item $\max_j |a_j| \le \max_i |u_i| \le C_1\sqrt{\ell/n}$;
+ \item $\big|\sum_{j\notin J_k} a_j b_j\big| \le \big|\sum_{i=1}^n x_i w_i u_i^2\big| + 2k\max_i u_i^2 \le C_1\sqrt{\ell/n} + O(\ell^2/n) \le C'\ell^2/\sqrt{n}$, since $\sum_{i=1}^n x_i w_i = w^\top x = 0$.
+\end{itemize}
+
+On the fixed chord $[-a_-, a_+]$, put $L_* := \max(a_-, a_+)$. Given $c = x^\top u = c_0 + R$, the heat-bath density of $t$ on $[-a_-, a_+]$ is proportional to $\exp(-\frac{\beta}{2}\norm{x+tu}^2) \propto \exp(-\frac{\beta}{2}(t+c)^2)$. Define the conditional clipped mean $\bar{v}(c) := \E[v \mid x, |u|, \{\varepsilon_i\}_{i\in J_k}, x^\top u = c]$. Differentiating with respect to $c$ gives
+\[
+ \bar{v}'(c) = -\beta\,\Cov(v, t \mid c) \le 0,
+\]
+since $v = \mathrm{clip}(t, [-R_0, R_0])$ is a nondecreasing function of $t$ (so $\Cov(v,t) = \frac{1}{2}\E[(v(t)-v(t'))(t-t')] \ge 0$ for an independent copy $t'$). Hence $\bar{v}(c)$ is nonincreasing in $c$.
+
+Let $V := \E[v^2 \mid x, |u|, \{\varepsilon_i\}_{i\in J_k}]$ denote the conditional second moment of $v$ averaged over the unrevealed signs $\{\varepsilon_j\}_{j\notin J_k}$. We claim that
+\begin{equation}\label{eq:sup-barv}
+ \sup_{c\in\R} |\bar{v}(c)| \;\le\; C\sqrt{\ell}\,\sqrt{V}.
+\end{equation}
+Indeed, expanding the fourth power of the symmetric Rademacher sum $R$ yields $\E[R^4] = \sum a_j^4 + 3\sum_{i\ne j} a_i^2 a_j^2 \le 3(\E[R^2])^2$. By the Paley--Zygmund inequality (equivalently, Cauchy--Schwarz applied to $R^2 \ind_{\{R^2 \ge \frac{1}{2}\E[R^2]\}}$),
+\[
+ \Pr\!\left(R^2 \ge \frac{1}{2}\E[R^2]\right) \ge \frac{1}{4}\frac{(\E[R^2])^2}{\E[R^4]} \ge \frac{1}{12}.
+\]
+Since $\frac{1}{2}\E[R^2] \ge \frac{1}{16} = (1/4)^2$ and the distribution of $R$ is symmetric about zero, both $\Pr(R \ge 1/4)$ and $\Pr(R \le -1/4)$ are at least $1/24$. Because $|c_0| = o(1)$, with probability at least $1/24$ the shift $c = c_0 + R$ satisfies $|c| \ge 1/8$ and has the sign favoring the longer side of the chord (i.e., $c \le -1/8$ if $a_+ \ge a_-$, and $c \ge 1/8$ if $a_- > a_+$). Without loss of generality suppose $a_+ = L_* \ge a_-$ and $c \le -1/8$. Then $-c \ge 1/8 > 0$, so for every $s\in [0, a_-]$, $e^{-\beta(s+c)^2/2} \ge e^{-\beta(-s+c)^2/2}$; reflecting $[-a_-, 0]$ into $[0, a_+]$ shows that the positive side $[0, L_*]$ carries at least half the probability mass of $t$. Moreover, on $[0, h_*]$ where $h_* := \min(L_*, 1/8)$, the density $e^{-\beta(t+c)^2/2}$ is nondecreasing in $t$ (as $t+c \le 0$). Comparing the two halves $[0, h_*/2]$ and $[h_*/2, h_*]$ shows that at least half the mass on $[0, L_*]$ lies in $[h_*/2, L_*]$, where $|v| \ge \min(h_*/2, R_0) = h_*/2$. Therefore $V \ge \frac{1}{24}\cdot\frac{1}{2}\cdot\frac{1}{2}\cdot (h_*/2)^2 \ge c_2 \min(L_*, 1)^2$. Since $|\bar{v}(c)| \le \min(L_*, R_0) \le B_0\sqrt{\ell}\,\min(L_*, 1)$, this establishes~\eqref{eq:sup-barv}.
+
+Applying Lemma~\ref{lem:sign} (Eq.~\eqref{eq:sign-monotone}) to the bounded monotone function $g(r) := \bar{v}(c_0 + r)$, whose total variation is at most $2\sup_c |\bar{v}(c)| \le 2C\sqrt{\ell}\sqrt{V}$, and using Cauchy--Schwarz for the $s_0$ term gives, on $\mathcal{G}_{\mathrm{abs}}\cap\mathcal{E}_{\mathrm{fix}}$,
+\[
+ \big|\E[(w^\top u) v \mid x, |u|, \{\varepsilon_i\}_{i\in J_k}]\big|
+ \le |s_0|\,\sqrt{V} + \big|\E[S\,\bar{v}(c_0 + R)]\big|
+ \le C\frac{\ell^{3/2}}{\sqrt{n}}\sqrt{V} + C\frac{\ell^{5/2}}{\sqrt{n}}\sqrt{V}
+ \le C\frac{\ell^3}{\sqrt{n}}\sqrt{V}.
+\]
+Outside $\mathcal{G}_{\mathrm{abs}}\cap\mathcal{E}_{\mathrm{fix}}$ (an event of probability at most $n^{-B} + 2^{1-k}$), we have the trivial bound $|(w^\top u) v| \le \norm{w} R_0 \le 2\sqrt{n} B_0\sqrt{\ell}$. Averaging over $(|u|, \{\varepsilon_i\}_{i\in J_k})$ via Cauchy--Schwarz on $\sqrt{V}$ and choosing $C_3$ and $B$ sufficiently large yields~\eqref{eq:chord-bias} (with $n^{-B'}$ in place of $n^{-10}$).
+\end{proof}
+
+\subsection{Sixth-moment potential and squared-travel bound}\label{sec:sixth-moment}
+
+Define the scale-invariant sixth-moment potential on $K = [-1,1]^n$ by
+\begin{equation}\label{eq:F6-def}
+ F_6(x) := \frac{\sum_{i=1}^n x_i^6}{\max\big(1/8,\, E(x)/n\big)^3}.
+\end{equation}
+Because $|x_i|\le 1$, we have $0 \le F_6(x) \le 8^3 n = 512 n$ for all $x\in K$.
+
+\begin{lemma}[Full-chord sixth-moment drift]\label{lem:F6-drift}
+There exists an absolute constant $c_* > 0$ such that for all sufficiently large $n$, every $x\in(-1,1)^n$ with $r_2 = E(x)/n \ge 1/4$, every direction $u\in S^{n-1}$ satisfying~\eqref{eq:good-dir}, and \emph{every} feasible displacement $t\in\R$ with $x + tu \in [-1,1]^n$,
+\begin{equation}\label{eq:F6-drift}
+ F_6(x + tu) - F_6(x) \;\ge\; \frac{6}{r_2^3}\,(w^\top u)\,t + c_* t^2.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Put $c := x^\top u$ and $\delta_E := (2ct + t^2)/n$, so $E(x+tu)/n = r_2 + \delta_E$. Since $x+tu\in[-1,1]^n$, every coordinate satisfies $|t u_i|\le 2$, whence $|t|\le 2/\max_i|u_i| \le (2/c_1)\sqrt{n/\ell}$ by~\eqref{eq:good-dir}. Also $|c|\le C_1\sqrt{\ell}$, so $|\delta_E| = O(1/\ell) = o(1)$, and in particular $r_2 + \delta_E > 1/8$ for large $n$. Thus the maximum in the denominator of $F_6(x+tu)$ is attained at $r_2 + \delta_E$.
+
+Expand the numerator binomially:
+\begin{align*}
+ \sum_{i=1}^n (x_i + t u_i)^6
+ &= n r_6 + 6t\sum_{i=1}^n x_i^5 u_i + 15 t^2\sum_{i=1}^n x_i^4 u_i^2
+   + 20 t^3\sum_{i=1}^n x_i^3 u_i^3 \\
+ &\quad + \sum_{i=1}^n (t u_i)^4\big(15 x_i^2 + 6 x_i(tu_i) + (tu_i)^2\big).
+\end{align*}
+Notice that $15 x_i^2 + 6 x_i s + s^2 = (s + 3 x_i)^2 + 6 x_i^2 \ge 0$ identically, so the degree-$4$ through degree-$6$ remainder is nonnegative for \emph{all} $t\in\R$ (even along long chords). For the cubic term, using $|x_i|\le 1$, $|t| \le C\sqrt{n/\ell}$, and the last line of~\eqref{eq:good-dir},
+\[
+ \left|20 t^3\sum_{i=1}^n x_i^3 u_i^3\right|
+ \le 20 t^2 |t| \sum_{i=1}^n |u_i|^3
+ \le C t^2 \sqrt{\frac{n}{\ell}}\cdot\frac{1}{\sqrt{n}}
+ = O\!\left(\frac{t^2}{\sqrt{\ell}}\right) = o(t^2).
+\]
+By the second line of~\eqref{eq:good-dir}, $\sum_{i=1}^n x_i^4 u_i^2 = r_4 + O(\sqrt{\ell/n})$.
+
+Now expand the denominator $(r_2 + \delta_E)^{-3} = r_2^{-3} - 3 r_2^{-4}\delta_E + O(\delta_E^2)$ (uniformly for $r_2\in [1/4, 1]$ and $|\delta_E| = o(1)$). Let us collect every error term when multiplying the numerator lower bound by $(r_2 + \delta_E)^{-3}$:
+\begin{itemize}
+ \item From $n r_6 \cdot O(\delta_E^2)$: since $\delta_E^2 = t^2(2c + t)^2/n^2$ and $(2|c| + |t|)^2/n = O(1/\ell)$, we have $n \delta_E^2 = O(t^2/\ell) = o(t^2)$.
+ \item From $6t(\sum x_i^5 u_i) \cdot (-3 r_2^{-4}\delta_E + O(\delta_E^2))$: by~\eqref{eq:good-dir}, $|\sum x_i^5 u_i| \le C_1\sqrt{\ell}$ and $|\delta_E| \le (2|c|+|t|)|t|/n \le C |t|/\sqrt{n\ell}$, so this product has magnitude at most $O(\sqrt{\ell}\,|\delta_E|\,|t|) = O(t^2/\sqrt{n}) = o(t^2)$.
+ \item From $15 t^2 (r_4 + o(1)) \cdot O(|\delta_E|)$: this is $O(|\delta_E| t^2) = o(t^2)$.
+\end{itemize}
+Collecting the surviving leading terms leaves
+\begin{align*}
+ F_6(x+tu) - F_6(x)
+ &\ge \frac{6t}{r_2^3}\sum_{i=1}^n x_i^5 u_i - \frac{3 n r_6}{r_2^4}\cdot\frac{2ct + t^2}{n}
+      + \frac{15 r_4}{r_2^3}\,t^2 + o(t^2) \\
+ &= \frac{6}{r_2^3}\left(\sum_{i=1}^n x_i^5 u_i - \frac{r_6}{r_2}\,x^\top u\right)t
+      + \frac{1}{r_2^3}\left(15 r_4 - \frac{3 r_6}{r_2}\right)t^2 + o(t^2).
+\end{align*}
+The linear coefficient equals $\frac{6}{r_2^3}(w^\top u)$ by~\eqref{eq:w-def}. Since $r_6 \le r_4$ (as $|x_i|\le 1$), $r_4 \ge r_2^2$ (by Cauchy--Schwarz), and $r_2 \ge 1/4$, the quadratic coefficient satisfies
+\[
+ \frac{1}{r_2^3}\left(15 r_4 - \frac{3 r_6}{r_2}\right)
+ \ge \frac{1}{r_2^3}\left(15 - \frac{3}{r_2}\right)r_4
+ \ge \frac{3}{r_2^3}\,r_2^2 = \frac{3}{r_2} \ge 3 > \frac{3}{16},
+\]
+(noting $15 - 3/r_2 \ge 3$ for $r_2 \ge 1/4$, so $r_2^{-3}(15-3/r_2)r_4 \ge 3/16$ holds even using $r_4 \ge r_2^2 \ge 1/16$). Taking $c_* = 1/8$ (or any positive constant $< 3/16$) proves~\eqref{eq:F6-drift} for all sufficiently large $n$.
+\end{proof}
+
+Under the uniform-started trajectory $Q$, define the stopping time
+\[
+ \tau := \min\big\{i\in\{0,1,\ldots,T\} : E(x_i) \le n/4\big\},
+\]
+setting $\tau := T+1$ if $E(x_i) > n/4$ for all $0\le i\le T$. Call step $i\in\{1,\ldots,T\}$ \emph{active} if $i\le \tau$ (equivalently, $E(x_0),\ldots,E(x_{i-1}) > n/4$, which is measurable with respect to $\mathcal{F}_{i-1}$, the past just before step $i$).
+
+\begin{proposition}[High-probability bound on squared energy drops]\label{prop:energy-drops}
+For every fixed constant $B>0$, there exists $C_B > 0$ such that for all sufficiently large $n$ and every $1\le T\le n^3$,
+\begin{equation}\label{eq:energy-drops}
+ Q\!\left(\sum_{i=1}^T \ind_{\{i\le\tau\}}\big(E(x_{i-1}) - E(x_i)\big)_+^2
+ > C_B\,\ell\left(n + \frac{T\ell^6}{n}\right)\right)
+ \;\le\; O(n^{-B}).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Invoke Lemmas~\ref{lem:dir-conc} and~\ref{lem:chord-bias} with failure exponent $B_{\mathrm{dir}} = B + 10 \ge 20$. At an active point $x = x_{i-1}$ (where $r_2 = E(x)/n > 1/4$) and direction $u = u_i$, put $a_x := \frac{6}{r_2^3}(w(x)^\top u)$ and let $\bar{a}_x := \mathrm{clip}(a_x, [-C_4\sqrt{\ell}, C_4\sqrt{\ell}])$, choosing $C_4$ large enough that $\bar{a}_x = a_x$ whenever $u$ satisfies~\eqref{eq:good-dir} (since $r_2 > 1/4$ and $|w^\top u| \le |\sum x_i^5 u_i| + |x^\top u| \le C_1\sqrt{\ell}$). Choose $B_0$ in $R_0 = B_0\sqrt{\ell}$ large enough that $B_0 \ge 2 C_1$ (so $R_0 \ge 2|x^\top u|$ on~\eqref{eq:good-dir}) and $c_* R_0 \ge C_4\sqrt{\ell}$ (so that for $|a_x|\le C_4\sqrt{\ell}$, the quadratic $t\mapsto a_x t + c_* t^2$ attains its minimum inside $[-R_0/2, R_0/2]$ and increases outwards past both clipping thresholds $\pm R_0$). Consequently, on~\eqref{eq:good-dir}, Lemma~\ref{lem:F6-drift} implies
+\begin{equation}\label{eq:clipped-drift}
+ F_6(x + tu) - F_6(x) \;\ge\; \bar{a}_x v + c_* v^2,
+\end{equation}
+where $v = \mathrm{clip}(t, [-R_0, R_0])$.
+
+Replacing $a_x$ by $\bar{a}_x$ in Lemma~\ref{lem:chord-bias} (note $a_x \ne \bar{a}_x$ occurs only off~\eqref{eq:good-dir}, with probability at most $n^{-B-10}$, while $|a_x v|\le C\sqrt{n}\,R_0$) gives, with $V_x := \E[v^2 \mid x]$,
+\[
+ \big|\E[\bar{a}_x v \mid x]\big|
+ \le C\frac{\ell^3}{\sqrt{n}}\sqrt{V_x} + O(n^{-10})
+ \le \frac{c_*}{4} V_x + C'\frac{\ell^6}{n},
+\]
+by completing the square (AM--GM).
+
+Now define, for $1\le i\le T$, the active step variables $v_i := \ind_{\{i\le\tau\}} v(x_{i-1}, u_i, t_i)$ and $\Xi_i := \ind_{\{i\le\tau\}}(\bar{a}_{x_{i-1}} v_i + \frac{c_*}{2} v_i^2)$. Because $|\bar{a}_x|\le C_4\sqrt{\ell}$ and $|v_i|\le B_0\sqrt{\ell}$, we have deterministically $|\Xi_i| \le C_5 \ell$ and $\Xi_i^2 \le C_5 \ell v_i^2$, while the bound above gives
+\[
+ \E_Q[\Xi_i \mid \mathcal{F}_{i-1}] \ge \frac{c_*}{4}\,\E_Q[v_i^2 \mid \mathcal{F}_{i-1}] - C'\frac{\ell^6}{n}.
+\]
+Set $\theta := c'/\ell$ with $c' > 0$ small enough that $|\theta \Xi_i| \le 1$ and $2 C_5 c' \le c_*/4$. Using $e^{-z} \le 1 - z + 2z^2$ for $|z|\le 1$, we obtain
+\begin{align*}
+ \E_Q\big[e^{-\theta \Xi_i} \mid \mathcal{F}_{i-1}\big]
+ &\le 1 - \theta\,\E_Q[\Xi_i \mid \mathcal{F}_{i-1}] + 2\theta^2\,\E_Q[\Xi_i^2 \mid \mathcal{F}_{i-1}] \\
+ &\le 1 - \theta\left(\frac{c_*}{4} - 2 C_5 c'\right)\E_Q[v_i^2 \mid \mathcal{F}_{i-1}] + C'\theta\frac{\ell^6}{n}
+ \le \exp\!\left(C'\theta\frac{\ell^6}{n}\right).
+\end{align*}
+Iterating this conditional bound over $i=1,\ldots,T$ yields $\E_Q[\exp(-\theta\sum_{i=1}^T \Xi_i)] \le \exp(C'\theta T \ell^6/n)$. By Markov's inequality,
+\[
+ Q\!\left(\sum_{i=1}^T \Xi_i < -C'\frac{T\ell^6}{n} - \frac{(B+2)\ell}{\theta}\right) \le n^{-B-2}.
+\]
+Note that $(B+2)\ell/\theta = \frac{B+2}{c'}\ell^2 = o(n)$.
+
+By a union bound over all $T\le n^3$ steps, the good-direction event~\eqref{eq:good-dir} holds at every active step with $Q$-probability at least $1 - T n^{-B-10} \ge 1 - n^{-B-7}$. On the intersection of this event with the martingale lower bound above, summing~\eqref{eq:clipped-drift} over all active steps telescopes $F_6$:
+\[
+ 512 n \ge F_6(x_{\min(\tau, T)}) - F_6(x_0)
+ \ge \sum_{i=1}^T \Xi_i + \frac{c_*}{2}\sum_{i=1}^T v_i^2
+ \ge -C'\frac{T\ell^6}{n} - \frac{B+2}{c'}\ell^2 + \frac{c_*}{2}\sum_{i=1}^T v_i^2,
+\]
+which gives $\sum_{i=1}^T v_i^2 \le C'_B(n + T\ell^6/n)$. Finally, whenever a step produces a positive energy drop $E(x) - E(x+tu) = -2(x^\top u)t - t^2 > 0$, we must have $|t| \le 2|x^\top u|$. On~\eqref{eq:good-dir}, $2|x^\top u| \le 2 C_1\sqrt{\ell} \le R_0$, so clipping is inactive ($v = t$) and
+\[
+ \big(E(x) - E(x+tu)\big)_+ \le 2|x^\top u|\,|v| \le 2 C_1\sqrt{\ell}\,|v|.
+\]
+Squaring and summing over all active steps proves~\eqref{eq:energy-drops}.
+\end{proof}
+
+\subsection{Reverse-KL decomposition, Hellinger bound, and proof of Theorem~\ref{thm:ais}}\label{sec:kl}
+
+For probability measures $P_1, P_2$ on a common measurable space, define the relative entropy by
+\[
+ \DKL(P_1 \| P_2) = \int \log\!\left(\frac{dP_1}{dP_2}\right)dP_1
+\]
+(set to $+\infty$ when $P_1\not\ll P_2$). Recall its elementary properties (following directly from $-\log t \ge 1-t$ and density factorization): nonnegativity $\DKL(P_1\|P_2)\ge 0$, the chain rule, and data processing (forgetting variables cannot increase $\DKL$).
+
+\begin{lemma}[Two-marginal KL identity and one-sided antisymmetric Hellinger--KL bound]\label{lem:kl-tools}
+Let $(E, \mathcal{E})$ be a measurable space.
+\begin{enumerate}
+ \item For any joint probability measure $\mu$ on $E\times E$ with marginals $\mu_1, \mu_2$ and any probability measure $\nu$ on $E$,
+ \begin{equation}\label{eq:two-marginal}
+  \begin{aligned}
+   \E_{X\sim\mu_1}\big[\DKL(\mu(\cdot\mid X)\,\|\,\nu)\big]
+   &+ \E_{Y\sim\mu_2}\big[\DKL(\mu(\cdot\mid Y)\,\|\,\nu)\big] \\
+   &= \DKL(\mu\,\|\,\nu\otimes\nu) + \DKL(\mu\,\|\,\mu_1\otimes\mu_2)
+   \ge \DKL(\mu\,\|\,\nu\otimes\nu).
+  \end{aligned}
+ \end{equation}
+ \item For any antisymmetric measurable function $g:E\times E\to\R$ (meaning $g(x,y) = -g(y,x)$), any swap-invariant probability measure $\rho$ on $E\times E$, and any probability measure $\mu$ on $E\times E$,
+ \begin{equation}\label{eq:antisym-kl}
+  \int g\,d\mu \;\le\; 4\sqrt{\left(\int g_+^2\,d\mu\right)\DKL(\mu\,\|\,\rho)}.
+ \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), if $\DKL(\mu\|\nu\otimes\nu) = \infty$ there is nothing to prove (the left side is also infinite). Otherwise, let $p(x,y) = d\mu/d(\nu\otimes\nu)$ with marginals $p_1(x) = d\mu_1/d\nu$ and $p_2(y) = d\mu_2/d\nu$. The conditional densities with respect to $\nu$ are $p(x,y)/p_1(x)$ and $p(x,y)/p_2(y)$, so the left-hand side of~\eqref{eq:two-marginal} equals
+\[
+ \iint \left(\log\frac{p(x,y)}{p_1(x)} + \log\frac{p(x,y)}{p_2(y)}\right)d\mu(x,y)
+ = \iint \left(\log p(x,y) + \log\frac{p(x,y)}{p_1(x)p_2(y)}\right)d\mu(x,y),
+\]
+which equals $\DKL(\mu\|\nu\otimes\nu) + \DKL(\mu\|\mu_1\otimes\mu_2) \ge \DKL(\mu\|\nu\otimes\nu)$.
+
+For~(2), assume $\DKL(\mu\|\rho) < \infty$ and put $f = d\mu/d\rho$, $f^*(x,y) = f(y,x)$. Decomposing $g = g_+ - g_-$ where $g_-(x,y) = g_+(y,x)$, swap invariance of $\rho$ gives
+\[
+ \int g\,d\mu = \int g_+ f\,d\rho - \int g_- f\,d\rho = \int g_+(f - f^*)\,d\rho.
+\]
+Dropping the negative region $\{f < f^*\}$ (since $g_+\ge 0$) and writing $f - f^* = (\sqrt{f} + \sqrt{f^*})(\sqrt{f} - \sqrt{f^*}) \le 2\sqrt{f}\,|\sqrt{f} - \sqrt{f^*}|$ on $\{f\ge f^*\}$ yields
+\[
+ \int g\,d\mu \le 2\int g_+\sqrt{f}\,|\sqrt{f} - \sqrt{f^*}|\,d\rho
+ \le 2\sqrt{\int g_+^2 f\,d\rho}\;\|\sqrt{f} - \sqrt{f^*}\|_{L^2(\rho)}
+\]
+by Cauchy--Schwarz. By the triangle inequality in $L^2(\rho)$ and swap invariance of $\rho$,
+\[
+ \|\sqrt{f} - \sqrt{f^*}\|_{L^2(\rho)} \le \|\sqrt{f} - 1\|_{L^2(\rho)} + \|1 - \sqrt{f^*}\|_{L^2(\rho)} = 2\|\sqrt{f} - 1\|_{L^2(\rho)}.
+\]
+Finally, using the elementary inequality $2(1-\sqrt{t}) \le -\log t$ for all $t>0$ (equivalent to $\log u \le u - 1$ at $u=\sqrt{t}$) at $t = 1/f$ gives
+\[
+ \int (\sqrt{f} - 1)^2\,d\rho = \int (f - 2\sqrt{f} + 1)\,d\rho
+ = 2\int \left(1 - \sqrt{\frac{1}{f}}\right)d\mu
+ \le \int \log f\,d\mu = \DKL(\mu\,\|\,\rho).
+\]
+Combining the displays proves~\eqref{eq:antisym-kl}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ais}]
+Fix $A>0$ and set $B := A + 3$ in Proposition~\ref{prop:energy-drops}. Let $F$ be the trajectory event that:
+\begin{enumerate}
+ \item the squared energy-drop bound of~\eqref{eq:energy-drops} holds with constant $C_B$;
+ \item $E(x_0) \ge \frac{3}{10}n$; and
+ \item $E(x_T) \le \frac{1}{4}n$.
+\end{enumerate}
+Under $Q$, the coordinates of $x_0$ are i.i.d.\ uniform on $[-1,1]$, so $x_{0,j}^2 \in [0,1]$ are independent with mean $1/3$. Under $P$, the coordinates of $x_T$ are i.i.d.\ on $[-1,1]$ with density proportional to $e^{-\kappa s^2/2}$; integration by parts gives
+\[
+ \int_{-1}^1 s^2 e^{-\kappa s^2/2}\,ds
+ = \left[-\frac{s}{\kappa}e^{-\kappa s^2/2}\right]_{-1}^1 + \frac{1}{\kappa}\int_{-1}^1 e^{-\kappa s^2/2}\,ds
+ \le \frac{1}{\kappa}\int_{-1}^1 e^{-\kappa s^2/2}\,ds,
+\]
+so $\E_P[x_{T,j}^2] \le 1/\kappa \le 1/8$. For any mean-zero random variable $\zeta\in [-1, 1]$ and $s\in\R$, convexity of $z\mapsto e^{sz}$ on $[-1,1]$ yields $e^{s\zeta} \le \frac{1+\zeta}{2}e^s + \frac{1-\zeta}{2}e^{-s}$, hence $\E[e^{s\zeta}] \le \cosh s \le e^{s^2/2}$. Multiplying over $n$ independent coordinates and optimizing $s$ shows that both $Q(E(x_0) < \frac{3}{10}n)$ and $P(E(x_T) > \frac{1}{4}n)$ are exponentially small in $n$. Together with Proposition~\ref{prop:energy-drops}, we have $Q(F_1^c \cup F_2^c) + P(F_3^c) \le n^{-A}$ for all sufficiently large $n$.
+
+Taking the minimum density with respect to a common dominating measure, note that $\alpha = \E_P[\min(1, dQ/dP)] = \int \min(dP, dQ)$. Let $\alpha_F := \int_F \min(dP, dQ)$ be the restricted common mass on $F$. Then
+\[
+ \alpha - \alpha_F = \int_{F^c} \min(dP, dQ) \le Q(F_1^c \cup F_2^c) + P(F_3^c) \le n^{-A}.
+\]
+If $\alpha_F = 0$, then $\alpha \le n^{-A}$ and~\eqref{eq:thm3-bound} holds trivially. Assume $\alpha_F > 0$, and normalize $\mathbf{1}_F \min(dP, dQ)$ to a probability measure $\mathcal{R}$ on trajectories. Since $d\mathcal{R}/dP \le \alpha_F^{-1}$ and $d\mathcal{R}/dQ \le \alpha_F^{-1}$ everywhere, we have
+\[
+ \DKL(\mathcal{R}\,\|\,P) \le \log\!\left(\frac{1}{\alpha_F}\right), \qquad
+ \DKL(\mathcal{R}\,\|\,Q) \le \log\!\left(\frac{1}{\alpha_F}\right).
+\]
+
+Recall that the stopping time $\tau\in\{0,1,\ldots,T+1\}$ is a deterministic function of the trajectory taking at most $T+2$ values. Let $\tau_{\mathrm{ind}}$ be an independent copy of the $\mathcal{R}$-law of $\tau$. Comparing the joint law of $(\text{path}, \tau)$ under $\mathcal{R}$ against $Q \otimes \mathcal{L}_{\mathcal{R}}(\tau)$ increases the KL divergence by at most the Shannon entropy $H_{\mathcal{R}}(\tau) \le \log(T+2)$:
+\[
+ \DKL\big(\mathcal{R}(\text{path},\tau)\,\|\, Q\otimes\mathcal{L}_{\mathcal{R}}(\tau)\big)
+ = \DKL(\mathcal{R}\,\|\,Q) + H_{\mathcal{R}}(\tau)
+ \le \log\!\left(\frac{1}{\alpha_F}\right) + \log(T+2),
+\]
+and identically with $P$ in place of $Q$.
+
+For each step $i\in\{1,\ldots,T\}$, let $\mathcal{C}_i := (\tau, u_i, \Pi_{u_i^\perp}(x_{i-1}))$ denote the revealed stopping label, direction $u_i$, and common orthogonal projection of $x_{i-1}$ and $x_i$ onto $u_i^\perp$ (which uniquely specifies the chord $L_i$). Conditioned on $\mathcal{C}_i$, let $\mu_i$ be the joint law of the two chord positions $(x_{i-1}, x_i)$ under $\mathcal{R}$, and let $\nu_i$ be the one-dimensional heat-bath distribution on $L_i$ at precision $\beta_i$. We claim that
+\begin{equation}\label{eq:chord-kl-sum}
+ \sum_{i=1}^T \E_{\mathcal{R}}\big[\DKL(\mu_i\,\|\,\nu_i\otimes\nu_i)\big]
+ \;\le\; 2\log\!\left(\frac{1}{\alpha_F}\right) + 2\log(T+2).
+\end{equation}
+Indeed, expand $\DKL(\mathcal{R}(\text{path},\tau) \| Q\otimes\mathcal{L}_{\mathcal{R}}(\tau))$ by the chain rule in forward order: draw $\tau$, then $x_0$, then for $i=1,\ldots,T$ draw $u_i$ followed by $x_i$. Discarding the nonnegative terms for $\tau$, $x_0$, and all directions $u_i$ leaves
+\[
+ \sum_{i=1}^T \E_{\mathcal{R}}\big[\DKL\big(\mathcal{R}(x_i \mid \tau, x_0, u_1, x_1,\ldots, x_{i-1}, u_i)\,\|\,\nu_i\big)\big]
+ \le \log\!\left(\frac{1}{\alpha_F}\right) + \log(T+2).
+\]
+Because the reference conditional law $\nu_i$ depends only on $(u_i, \Pi_{u_i^\perp}(x_{i-1}))$, forgetting the past variables prior to $(\mathcal{C}_i, x_{i-1})$ can only decrease each conditional KL term (by data processing / convexity of KL), yielding
+\[
+ \sum_{i=1}^T \E_{\mathcal{R}}\big[\DKL\big(\mu_i(x_i \mid x_{i-1})\,\|\,\nu_i\big)\big]
+ \le \log\!\left(\frac{1}{\alpha_F}\right) + \log(T+2).
+\]
+Expanding $\DKL(\mathcal{R}(\text{path},\tau) \| P\otimes\mathcal{L}_{\mathcal{R}}(\tau))$ in reverse order ($i=T,\ldots,1$) and forgetting future variables beyond $(\mathcal{C}_i, x_i)$ symmetrically gives
+\[
+ \sum_{i=1}^T \E_{\mathcal{R}}\big[\DKL\big(\mu_i(x_{i-1} \mid x_i)\,\|\,\nu_i\big)\big]
+ \le \log\!\left(\frac{1}{\alpha_F}\right) + \log(T+2).
+\]
+Adding the two inequalities and applying Lemma~\ref{lem:kl-tools}(1) on each chord proves~\eqref{eq:chord-kl-sum}.
+
+Now apply Lemma~\ref{lem:kl-tools}(2) on each chord $L_i$ with the antisymmetric energy difference $g(x,y) = E(x) - E(y)$ and the swap-invariant product measure $\rho = \nu_i\otimes\nu_i$. Notice that the activity indicator $\ind_{\{i\le\tau\}}$ is $\mathcal{C}_i$-measurable. Hence, for each $i=1,\ldots,T$,
+\[
+ \E_{\mathcal{R}}\big[\ind_{\{i\le\tau\}}\big(E(x_{i-1}) - E(x_i)\big)\big]
+ \le 4\,\E_{\mathcal{R}}\!\left[\ind_{\{i\le\tau\}}\sqrt{\E_{\mu_i}[(E(x_{i-1})-E(x_i))_+^2]\,\DKL(\mu_i\|\nu_i\otimes\nu_i)}\right].
+\]
+On the support $F$ of $\mathcal{R}$, we have $E(x_0) \ge \frac{3}{10}n$ and $E(x_T) \le \frac{1}{4}n$, which forces $\tau \le T$ and $E(x_\tau) \le \frac{1}{4}n$, so the telescoping sum of active energy drops satisfies
+\[
+ \sum_{i=1}^T \ind_{\{i\le\tau\}}\big(E(x_{i-1}) - E(x_i)\big) = E(x_0) - E(x_\tau) \ge \frac{3}{10}n - \frac{1}{4}n = \frac{n}{20}
+\]
+everywhere on $F$. Summing the inequality above over $i=1,\ldots,T$, applying Cauchy--Schwarz across both $i$ and the $\mathcal{R}$-expectation, and substituting the pathwise bound~\eqref{eq:energy-drops} (which holds everywhere on $F$) together with~\eqref{eq:chord-kl-sum} gives
+\[
+ \frac{n}{20}
+ \le 4\sqrt{C_B\,\ell\left(n + \frac{T\ell^6}{n}\right)\,\left(2\log\!\left(\frac{1}{\alpha_F}\right) + 2\log(T+2)\right)}.
+\]
+Squaring and rearranging yields
+\[
+ \alpha_F \le (T+2)\exp\!\left(-\frac{c_A\, n^2}{\ell(n + T\ell^6/n)}\right)
+\]
+with $c_A := (2\cdot 80^2 C_B)^{-1} > 0$. Since $\alpha \le n^{-A} + \alpha_F$, this proves~\eqref{eq:thm3-bound} and Theorem~\ref{thm:ais}.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:ais}]
+Because $Y \ge 0$, Markov's inequality on $\min(1, Y)$ gives $P(Y \ge 1/2) \le 2\alpha$, and similarly $P(Y \ge c) \le \alpha/\min(1,c)$ for any fixed threshold $c>0$. For the exponent in~\eqref{eq:thm3-bound} to stay bounded above by $O(\log n)$, the denominator must satisfy $\ell(n + T\ell^6/n) = \Omega(n^2/\log n)$, i.e., $T\ell^8/n = \Omega(n^2)$, which requires $T = \Omega(n^3/\log^8 n)$, proving~(1).
+
+For~(2), suppose $\alpha \le 1/2$. Note that $P(Y > 1) \le \E_P[\min(1, Y)] = \alpha$, while $\E_P[Y\ind_{\{Y\le 1\}}] \le \alpha$ and $\E_P[Y] = 1$, so $\E_P[Y\ind_{\{Y>1\}}] \ge 1 - \alpha$. By Cauchy--Schwarz,
+\[
+ (1-\alpha)^2 \le \big(\E_P[Y\ind_{\{Y>1\}}]\big)^2 \le \E_P[Y^2]\,P(Y>1) \le \alpha\,\E_P[Y^2],
+\]
+whence $\Var_P(Y) = \E_P[Y^2] - 1 \ge \frac{(1-\alpha)^2}{\alpha} - 1 \ge \frac{1}{4\alpha} - 1$ for $\alpha\le 1/2$.
+
+For~(3), if $T \le n^{3-\delta}$ for fixed $\delta > 0$, then the exponential term in~\eqref{eq:thm3-bound} is at most $(n^3+2)\exp(-c_A n^{\delta}/(2\ell^7))$, which is $o(n^{-A})$ for every fixed $A > 0$. Hence $\alpha$ decays faster than every inverse polynomial in $n$. Given $m = n^{O(1)}$ arbitrarily coupled paths with normalized weights $Y^{(1)},\ldots,Y^{(m)}$ sharing marginal law $P$, any convex combination $\bar{Y} = \sum_{r=1}^m \gamma_r Y^{(r)}$ satisfies $\bar{Y} \ge 1/2 \implies \max_r Y^{(r)} \ge 1/2$, so a union bound gives $\Pr(\bar{Y} \ge 1/2) \le m\cdot 2\alpha$, which still decays faster than every inverse polynomial in $n$.
+\end{proof}
+
+\section*{Contributions and AI-Assistance Disclosure}
+
+Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed the manuscript, and take full responsibility for its content. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript preparation and editing.
+
+{\raggedright
+\begin{thebibliography}{99}
+
+\bibitem{BF87}
+I.~B\'ar\'any and Z.~F\"uredi,
+\emph{Computing the volume is difficult},
+Discrete \& Computational Geometry \textbf{2} (1987), 319--326.
+
+\bibitem{CV18}
+B.~Cousins and S.~Vempala,
+\emph{Gaussian cooling and $O^*(n^3)$ algorithms for volume and Gaussian volume},
+SIAM Journal on Computing \textbf{47} (2018), no.~3, 1237--1273.
+
+\bibitem{DFK91}
+M.~Dyer, A.~Frieze, and R.~Kannan,
+\emph{A random polynomial-time algorithm for approximating the volume of convex bodies},
+Journal of the ACM \textbf{38} (1991), no.~1, 1--17.
+
+\bibitem{Elekes86}
+G.~Elekes,
+\emph{A geometric inequality and the complexity of computing volume},
+Discrete \& Computational Geometry \textbf{1} (1986), 289--292.
+
+\bibitem{JLLV21}
+H.~Jia, A.~Laddha, Y.~T.~Lee, and S.~S.~Vempala,
+\emph{Reducing isotropy and volume to KLS: faster rounding and volume algorithms},
+Proceedings of the 53rd Annual ACM SIGACT Symposium on Theory of Computing (STOC 2021), pp.~961--974.
+
+\bibitem{Klartag23}
+B.~Klartag,
+\emph{Logarithmic bounds for isoperimetry and slices of convex sets},
+Ars Inveniendi Analytica (2023), Paper No.~4, 17~pp.
+
+\bibitem{LPST26}
+Y.~P.~Liu, R.~Peng, A.~Stepin, and C.~Tang,
+\emph{Near-optimal oracle bounds for isotropic rounding},
+arXiv:2610.06706 (2026).
+
+\bibitem{LV06corner}
+L.~Lov\'asz and S.~Vempala,
+\emph{Hit-and-run from a corner},
+SIAM Journal on Computing \textbf{35} (2006), no.~4, 985--1005.
+
+\bibitem{LV06sim}
+L.~Lov\'asz and S.~Vempala,
+\emph{Simulated annealing in convex bodies and an $O^*(n^4)$ volume algorithm},
+Journal of Computer and System Sciences \textbf{72} (2006), no.~2, 392--417.
+
+\bibitem{Neal01}
+R.~M.~Neal,
+\emph{Annealed importance sampling},
+Statistics and Computing \textbf{11} (2001), no.~2, 125--139.
+
+\bibitem{RV08}
+L.~Rademacher and S.~Vempala,
+\emph{Dispersion of mass and the complexity of randomized geometric algorithms},
+Advances in Mathematics \textbf{219} (2008), no.~3, 1037--1069.
+
+\bibitem{Vempala26}
+S.~S.~Vempala,
+\emph{A nearly quadratic lower bound for linear optimization over convex bodies in the membership oracle model},
+arXiv:2609.30215 (2026).
+
+\bibitem{Zhang26}
+R.~Zhang,
+\emph{Improved upper and lower bounds for quantum convex-body volume estimation},
+arXiv:2610.04987 (2026).
+
+\end{thebibliography}
+}
+
+\end{document}
