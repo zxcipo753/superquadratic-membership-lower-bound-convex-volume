@@ -1,0 +1,388 @@
+{
+  "file_count": 13,
+  "source_sha256": "8f1bc6b9bfd4596173cd00aac1803b95abf4fb218ae76fa9a4d7ae9c613f8506",
+  "check_lean_py_sha256": "1a903ed3ba66fa50db4d7b4c229b13d3d74709d6b622dbfc55b1a30257d0323d",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "python_version": "3.13.18",
+  "binary_sha256": {
+    "lake": "674e7425922f6c337df38afb90d0ea81903e99edd1eb57a13520dafa6b82b7ca",
+    "lean": "bf8d54e4714cc4b03d3f6bb34c83b7202b87e49c8bfcbff6895c085bb90ceb38",
+    "leanchecker": "12c38901cdbfab178f1bf6145dd30012e9a3b2c11ca695292a5884fa3cbaddb6",
+    "leanchecker-paranoid": "ca74d1e9a856149ed05acb600d8931a574dd9f465745beeaf93e3de7b7cbe274",
+    "leanexport": "f6a6483d518a11b323c28b9bac176d2220df0e9fc3230833815db9586669c074",
+    "nanoda_bin": "cbf13950fc4a48f635a0beceeb5ed32dd82568b870cfd081b6391c1f2cf02ba5"
+  },
+  "headline_gate_count": 22,
+  "targets": [
+    "SuperquadVolLB.MainTheorem.oracleCongruenceAndCompile",
+    "SuperquadVolLB.MainTheorem.lemCondIndepProductLeaf",
+    "SuperquadVolLB.MainTheorem.lemGaussBasic",
+    "SuperquadVolLB.MainTheorem.lemPromiseGeom",
+    "SuperquadVolLB.MainTheorem.lemExtraCoordVolume",
+    "SuperquadVolLB.MainTheorem.lemEllipsoidGeometryAndVolume",
+    "SuperquadVolLB.MainTheorem.lemAngularDerivAndTilting",
+    "SuperquadVolLB.MainTheorem.lemVarianceCoreTools",
+    "SuperquadVolLB.MainTheorem.propInverseReduction",
+    "SuperquadVolLB.MainTheorem.psdEigenvalueClipping",
+    "SuperquadVolLB.MainTheorem.lemEnergyBound",
+    "SuperquadVolLB.MainTheorem.lemRegressionAndTraceBound",
+    "SuperquadVolLB.MainTheorem.lemFourCornerImpossibility",
+    "SuperquadVolLB.MainTheorem.thmVolumeAmplificationAndQueryLB",
+    "SuperquadVolLB.MainTheorem.lemThm2EllipsoidAndConstants",
+    "SuperquadVolLB.MainTheorem.thmRoundingTaskReductions",
+    "SuperquadVolLB.MainTheorem.thmRoundingCubicLB",
+    "SuperquadVolLB.MainTheorem.lemF6FullChordDrift",
+    "SuperquadVolLB.MainTheorem.lemRademacherAndClippedMonotone",
+    "SuperquadVolLB.MainTheorem.lemKLTools",
+    "SuperquadVolLB.MainTheorem.thmAISAndCorollary",
+    "SuperquadVolLB.MainTheorem.computableOracleAndCertsSound",
+    "SuperquadVolLB.MainTheorem.oracleCongruenceAndCompile_rfl",
+    "SuperquadVolLB.MainTheorem.lemCondIndepProductLeaf_rfl",
+    "SuperquadVolLB.MainTheorem.lemGaussBasic_rfl",
+    "SuperquadVolLB.MainTheorem.lemPromiseGeom_rfl",
+    "SuperquadVolLB.MainTheorem.lemExtraCoordVolume_rfl",
+    "SuperquadVolLB.MainTheorem.lemEllipsoidGeometryAndVolume_rfl",
+    "SuperquadVolLB.MainTheorem.lemAngularDerivAndTilting_rfl",
+    "SuperquadVolLB.MainTheorem.lemVarianceCoreTools_rfl",
+    "SuperquadVolLB.MainTheorem.propInverseReduction_rfl",
+    "SuperquadVolLB.MainTheorem.psdEigenvalueClipping_rfl",
+    "SuperquadVolLB.MainTheorem.lemEnergyBound_rfl",
+    "SuperquadVolLB.MainTheorem.lemRegressionAndTraceBound_rfl",
+    "SuperquadVolLB.MainTheorem.lemFourCornerImpossibility_rfl",
+    "SuperquadVolLB.MainTheorem.thmVolumeAmplificationAndQueryLB_rfl",
+    "SuperquadVolLB.MainTheorem.lemThm2EllipsoidAndConstants_rfl",
+    "SuperquadVolLB.MainTheorem.thmRoundingTaskReductions_rfl",
+    "SuperquadVolLB.MainTheorem.thmRoundingCubicLB_rfl",
+    "SuperquadVolLB.MainTheorem.lemF6FullChordDrift_rfl",
+    "SuperquadVolLB.MainTheorem.lemRademacherAndClippedMonotone_rfl",
+    "SuperquadVolLB.MainTheorem.lemKLTools_rfl",
+    "SuperquadVolLB.MainTheorem.thmAISAndCorollary_rfl",
+    "SuperquadVolLB.MainTheorem.computableOracleAndCertsSound_rfl",
+    "SuperquadVolLB.MainTheorem.verified_bundle"
+  ],
+  "computable_routines": [
+    "SuperquadVolLB.SpecDefs.dotQ",
+    "SuperquadVolLB.SpecDefs.sqNormQ",
+    "SuperquadVolLB.SpecDefs.firstViolatingQ",
+    "SuperquadVolLB.SpecDefs.twoBlockOracleQ",
+    "SuperquadVolLB.SpecDefs.inTwoBlockQ",
+    "SuperquadVolLB.SpecDefs.MembershipAlgQ.depth",
+    "SuperquadVolLB.SpecDefs.evalMembershipQ",
+    "SuperquadVolLB.SpecDefs.evalRowTranscriptQ",
+    "SuperquadVolLB.SpecDefs.outOfLeafQ",
+    "SuperquadVolLB.SpecDefs.padRowOracleQ",
+    "SuperquadVolLB.SpecDefs.compileMembershipToRowQ",
+    "SuperquadVolLB.SpecDefs.fourCornerCheckQ",
+    "SuperquadVolLB.SpecDefs.sixthMomentSOSQ",
+    "SuperquadVolLB.SpecDefs.coreRationalCertificatesQ"
+  ],
+  "computability_and_eval": "FIREWALL_ELAB_OK\nCOMPUTABILITY_AND_GATES_OK\n(\"1_coreRationalCertificatesQ\", true)\n(\"2_fourCornerCheckQ\", true)\n(\"3_sixthMomentSOSQ\", true, true)\n(\"4_twoBlockOracleQ_and_inTwoBlockQ\", true, (0, 0), false, 1, 0)\n(\"5_compileMembershipToRowQ\", 20, 20)\n(\"6_dot_sqNorm_depth\", 1, 25 / 16, 1)\n(\"7_order_boundary_empty\", false, (2, 0), (2, 3), true, true, 0, 0)\n(\"8_padding_early_leaf\", 42, 42)",
+  "build_ran": true,
+  "fresh_flag": true,
+  "k1_build_stdout": "\u2714 [3269/3281] Built SuperquadVolLB.SpecDefs (2.7s)\n\u2714 [3273/3281] Built SuperquadVolLB.SpecGate (3.7s)\n\u2714 [3275/3281] Built SuperquadVolLB.EllipsoidAndVolumeStat (14s)\n\u2714 [3276/3281] Built SuperquadVolLB.AISAndKL (32s)\n\u2139 [3277/3281] Built SuperquadVolLB.RegressionAndFourCorner (22s)\ninfo: SuperquadVolLB/RegressionAndFourCorner.lean:616:101: Try this:\n  [apply] ring_nf\n  \n  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.\n    \n  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.\ninfo: SuperquadVolLB/RegressionAndFourCorner.lean:624:20: Try this:\n  [apply] ring_nf\n  \n  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.\n    \n  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.\n\u2714 [3278/3281] Built SuperquadVolLB.RoundingCubicLB (14s)\nBuild completed successfully (3281 jobs).",
+  "total_lines": 10384,
+  "axioms": {
+    "SuperquadVolLB.MainTheorem.oracleCongruenceAndCompile": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemCondIndepProductLeaf": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemGaussBasic": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemPromiseGeom": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemExtraCoordVolume": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemEllipsoidGeometryAndVolume": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemAngularDerivAndTilting": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemVarianceCoreTools": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.propInverseReduction": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.psdEigenvalueClipping": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemEnergyBound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemRegressionAndTraceBound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemFourCornerImpossibility": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.thmVolumeAmplificationAndQueryLB": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemThm2EllipsoidAndConstants": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.thmRoundingTaskReductions": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.thmRoundingCubicLB": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemF6FullChordDrift": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemRademacherAndClippedMonotone": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemKLTools": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.thmAISAndCorollary": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.computableOracleAndCertsSound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.oracleCongruenceAndCompile_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemCondIndepProductLeaf_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemGaussBasic_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemPromiseGeom_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemExtraCoordVolume_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemEllipsoidGeometryAndVolume_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemAngularDerivAndTilting_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemVarianceCoreTools_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.propInverseReduction_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.psdEigenvalueClipping_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemEnergyBound_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemRegressionAndTraceBound_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemFourCornerImpossibility_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.thmVolumeAmplificationAndQueryLB_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemThm2EllipsoidAndConstants_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.thmRoundingTaskReductions_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.thmRoundingCubicLB_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemF6FullChordDrift_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemRademacherAndClippedMonotone_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.lemKLTools_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.thmAISAndCorollary_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.computableOracleAndCertsSound_rfl": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "SuperquadVolLB.MainTheorem.verified_bundle": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "raw_print_axioms": "'SuperquadVolLB.MainTheorem.oracleCongruenceAndCompile' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemCondIndepProductLeaf' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemGaussBasic' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemPromiseGeom' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemExtraCoordVolume' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemEllipsoidGeometryAndVolume' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemAngularDerivAndTilting' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemVarianceCoreTools' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.propInverseReduction' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.psdEigenvalueClipping' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemEnergyBound' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemRegressionAndTraceBound' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemFourCornerImpossibility' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.thmVolumeAmplificationAndQueryLB' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemThm2EllipsoidAndConstants' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.thmRoundingTaskReductions' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.thmRoundingCubicLB' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemF6FullChordDrift' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemRademacherAndClippedMonotone' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemKLTools' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.thmAISAndCorollary' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.computableOracleAndCertsSound' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.oracleCongruenceAndCompile_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemCondIndepProductLeaf_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemGaussBasic_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemPromiseGeom_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemExtraCoordVolume_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemEllipsoidGeometryAndVolume_rfl' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'SuperquadVolLB.MainTheorem.lemAngularDerivAndTilting_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemVarianceCoreTools_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.propInverseReduction_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.psdEigenvalueClipping_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemEnergyBound_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemRegressionAndTraceBound_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemFourCornerImpossibility_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.thmVolumeAmplificationAndQueryLB_rfl' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'SuperquadVolLB.MainTheorem.lemThm2EllipsoidAndConstants_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.thmRoundingTaskReductions_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.thmRoundingCubicLB_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemF6FullChordDrift_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.lemRademacherAndClippedMonotone_rfl' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'SuperquadVolLB.MainTheorem.lemKLTools_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.thmAISAndCorollary_rfl' depends on axioms: [propext, Classical.choice, Quot.sound]\n'SuperquadVolLB.MainTheorem.computableOracleAndCertsSound_rfl' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'SuperquadVolLB.MainTheorem.verified_bundle' depends on axioms: [propext, Classical.choice, Quot.sound]",
+  "export": {
+    "lean_githash": "eb6cafb7290e8bd5f2937522d8d804f58f02bafc",
+    "lean_version": "4.35.0",
+    "bytes": 400568291,
+    "lines": 7459733,
+    "sha256": "020d6b9e23485be5fa3786c873b025da8ae30f74fb83ae1f1e1d1370f222bda0",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "targets": [
+      "SuperquadVolLB.MainTheorem.computableOracleAndCertsSound",
+      "SuperquadVolLB.MainTheorem.computableOracleAndCertsSound_rfl",
+      "SuperquadVolLB.MainTheorem.lemAngularDerivAndTilting",
+      "SuperquadVolLB.MainTheorem.lemAngularDerivAndTilting_rfl",
+      "SuperquadVolLB.MainTheorem.lemCondIndepProductLeaf",
+      "SuperquadVolLB.MainTheorem.lemCondIndepProductLeaf_rfl",
+      "SuperquadVolLB.MainTheorem.lemEllipsoidGeometryAndVolume",
+      "SuperquadVolLB.MainTheorem.lemEllipsoidGeometryAndVolume_rfl",
+      "SuperquadVolLB.MainTheorem.lemEnergyBound",
+      "SuperquadVolLB.MainTheorem.lemEnergyBound_rfl",
+      "SuperquadVolLB.MainTheorem.lemExtraCoordVolume",
+      "SuperquadVolLB.MainTheorem.lemExtraCoordVolume_rfl",
+      "SuperquadVolLB.MainTheorem.lemF6FullChordDrift",
+      "SuperquadVolLB.MainTheorem.lemF6FullChordDrift_rfl",
+      "SuperquadVolLB.MainTheorem.lemFourCornerImpossibility",
+      "SuperquadVolLB.MainTheorem.lemFourCornerImpossibility_rfl",
+      "SuperquadVolLB.MainTheorem.lemGaussBasic",
+      "SuperquadVolLB.MainTheorem.lemGaussBasic_rfl",
+      "SuperquadVolLB.MainTheorem.lemKLTools",
+      "SuperquadVolLB.MainTheorem.lemKLTools_rfl",
+      "SuperquadVolLB.MainTheorem.lemPromiseGeom",
+      "SuperquadVolLB.MainTheorem.lemPromiseGeom_rfl",
+      "SuperquadVolLB.MainTheorem.lemRademacherAndClippedMonotone",
+      "SuperquadVolLB.MainTheorem.lemRademacherAndClippedMonotone_rfl",
+      "SuperquadVolLB.MainTheorem.lemRegressionAndTraceBound",
+      "SuperquadVolLB.MainTheorem.lemRegressionAndTraceBound_rfl",
+      "SuperquadVolLB.MainTheorem.lemThm2EllipsoidAndConstants",
+      "SuperquadVolLB.MainTheorem.lemThm2EllipsoidAndConstants_rfl",
+      "SuperquadVolLB.MainTheorem.lemVarianceCoreTools",
+      "SuperquadVolLB.MainTheorem.lemVarianceCoreTools_rfl",
+      "SuperquadVolLB.MainTheorem.oracleCongruenceAndCompile",
+      "SuperquadVolLB.MainTheorem.oracleCongruenceAndCompile_rfl",
+      "SuperquadVolLB.MainTheorem.propInverseReduction",
+      "SuperquadVolLB.MainTheorem.propInverseReduction_rfl",
+      "SuperquadVolLB.MainTheorem.psdEigenvalueClipping",
+      "SuperquadVolLB.MainTheorem.psdEigenvalueClipping_rfl",
+      "SuperquadVolLB.MainTheorem.thmAISAndCorollary",
+      "SuperquadVolLB.MainTheorem.thmAISAndCorollary_rfl",
+      "SuperquadVolLB.MainTheorem.thmRoundingCubicLB",
+      "SuperquadVolLB.MainTheorem.thmRoundingCubicLB_rfl",
+      "SuperquadVolLB.MainTheorem.thmRoundingTaskReductions",
+      "SuperquadVolLB.MainTheorem.thmRoundingTaskReductions_rfl",
+      "SuperquadVolLB.MainTheorem.thmVolumeAmplificationAndQueryLB",
+      "SuperquadVolLB.MainTheorem.thmVolumeAmplificationAndQueryLB_rfl",
+      "SuperquadVolLB.MainTheorem.verified_bundle"
+    ],
+    "decl_counts": {
+      "inductive": 985,
+      "def": 10596,
+      "thm": 41786,
+      "axiom": 3,
+      "quot": 4,
+      "opaque": 53
+    },
+    "total_exported_decls": 53427
+  },
+  "leanchecker_from_export": "Lean default kernel accepts the solution",
+  "leanchecker_paranoid_from_export": "Lean default kernel accepts the solution",
+  "leanchecker_fresh": "exit 0",
+  "nanoda_bin": "Checked 55504 declarations with no errors",
+  "nanoda_stdout": "axiom propext {a b : Prop} : Iff a b \u2192 Eq a b\n\naxiom Quot.sound.{u} {\u03b1 : Sort u} {r : \u03b1 \u2192 \u03b1 \u2192 Prop} {a b : \u03b1} : r a b \u2192 Eq (Quot.mk r a) (Quot.mk r b)\n\naxiom Classical.choice.{u} {\u03b1 : Sort u} : Nonempty \u03b1 \u2192 \u03b1\n\nChecked 55504 declarations with no errors",
+  "archive_sha256": "6dd8dc6ac07339891fe6468b338f2b9d395e274064de416993cdf6f5df05f563",
+  "elapsed_seconds": 912.96,
+  "mode": "full-4k-replay"
+}

@@ -1,9 +1,11 @@
 cff-version: 1.2.0
-message: "Please cite the accompanying paper when using these results or the verification script."
+message: "Please cite the accompanying paper when using these results, the Lean 4 companion, or the verification script."
 title: "Superquadratic Membership Query Lower Bounds for Convex Body Volume Estimation"
 type: software
-version: "1.1.0"
-date-released: 2026-12-23
+version: "1.2.0"
+doi: "10.5281/zenodo.25539609"
+repository-code: "https://github.com/zxcipo753/superquadratic-membership-lower-bound-convex-volume"
+date-released: 2026-12-24
 license: CC-BY-4.0
 authors:
   - family-names: Peng
@@ -26,11 +28,15 @@ keywords:
   - Gaussian polar polytopes
   - annealed importance sampling
   - hit-and-run
+  - Lean 4
+  - formal verification
 preferred-citation:
   type: unpublished
   title: "Superquadratic Membership Query Lower Bounds for Convex Body Volume Estimation"
   year: 2026
   month: 12
+  version: "1.2.0"
+  doi: "10.5281/zenodo.25539609"
   authors:
     - family-names: Peng
       given-names: Qian

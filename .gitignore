@@ -7,3 +7,7 @@
 __pycache__/
 *.pyc
 .DS_Store
+.lake/
+lean/.lake/
+*.ndjson
+*.ndjson.gz
